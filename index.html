@@ -1,0 +1,3350 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>소방설비 판별기</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #1b222c;
+      --muted: #5c6775;
+      --line: #dce2e8;
+      --accent: #1e4ed8;
+      --accent-soft: #eef3ff;
+      --pro: #0f766e;
+      --pro-soft: #f0fdfa;
+      --pro-line: #99f6e4;
+      --ok-bg: #ecfdf3;
+      --ok-text: #067647;
+      --ok-line: #abefc6;
+      --warn-bg: #fffaeb;
+      --warn-text: #b54708;
+      --warn-line: #fedf89;
+      --err-bg: #fef3f2;
+      --err-text: #b42318;
+      --err-line: #fecdca;
+      --off-bg: #f8fafc;
+      --off-text: #667085;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      background: #111827;
+      color: #fff;
+      padding: 18px 24px;
+      border-bottom: 1px solid #1f2937;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    header h1 {
+      margin: 0 0 4px;
+      font-size: 19px;
+      font-weight: 700;
+    }
+
+    header p {
+      margin: 0;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+
+    .mode-switch-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #1f2937;
+      border: 1px solid #374151;
+      padding: 8px 12px;
+      border-radius: 10px;
+    }
+
+    .mode-label-text {
+      font-size: 12.5px;
+      color: #e5e7eb;
+      font-weight: 600;
+    }
+
+    .mode-badge-head {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #374151;
+      color: #d1d5db;
+      font-weight: 700;
+    }
+
+    .mode-badge-head.active {
+      background: #14b8a6;
+      color: #042f2e;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 42px;
+      height: 22px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #4b5563;
+      transition: 0.2s;
+      border-radius: 999px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 16px;
+      width: 16px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #fff;
+      transition: 0.2s;
+      border-radius: 50%;
+    }
+
+    .switch input:checked + .slider {
+      background-color: #14b8a6;
+    }
+
+    .switch input:checked + .slider:before {
+      transform: translateX(20px);
+    }
+
+    .layout {
+      max-width: 1280px;
+      margin: 20px auto;
+      padding: 0 16px 40px;
+      display: grid;
+      grid-template-columns: 450px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .step-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .step-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .step-title {
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge-step {
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .span-2 {
+      grid-column: span 2;
+    }
+
+    .choice-btn {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 8px;
+      text-align: left;
+      cursor: pointer;
+      font-size: 13px;
+      transition: all 0.14s ease;
+    }
+
+    .choice-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .choice-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+
+    .choice-btn.pro-choice:hover {
+      border-color: var(--pro);
+      background: var(--pro-soft);
+    }
+
+    .choice-btn.pro-choice.active {
+      border-color: var(--pro);
+      background: var(--pro-soft);
+      color: var(--pro);
+      box-shadow: inset 0 0 0 1px var(--pro);
+    }
+
+    .choice-sub {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 400;
+      margin-top: 2px;
+    }
+
+    .detail-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--pro-line);
+      background: var(--pro-soft);
+    }
+
+    .detail-box-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--pro);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .detail-checks {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--pro-line);
+    }
+
+    .btn-inline-mode {
+      border: 1px solid var(--pro-line);
+      background: var(--pro-soft);
+      color: var(--pro);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .btn-inline-mode.active {
+      background: var(--pro);
+      color: #fff;
+      border-color: var(--pro);
+    }
+
+    .field-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+      margin-bottom: 10px;
+    }
+
+    label.input-label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    input[type="number"], select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-size: 13px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .floor-section {
+      margin-top: 10px;
+    }
+
+    .floor-helper-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .btn-mini {
+      border: 1px solid var(--line);
+      background: #f8fafc;
+      color: var(--text);
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-mini:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .floor-table-wrap {
+      max-height: 270px;
+      overflow-y: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      margin-top: 6px;
+    }
+
+    table.floor-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    table.floor-table th, table.floor-table td {
+      padding: 6px 7px;
+      border-bottom: 1px solid #eef2f6;
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    table.floor-table th {
+      background: #f8fafc;
+      position: sticky;
+      top: 0;
+      font-weight: 700;
+      z-index: 1;
+    }
+
+    table.floor-table input[type="number"],
+    table.floor-table select {
+      padding: 4px 6px;
+      font-size: 11.5px;
+      border-radius: 6px;
+    }
+
+    .sub-usage-inline-select {
+      margin-top: 4px;
+      border-color: var(--pro-line);
+      background: var(--pro-soft);
+      color: var(--pro);
+      font-weight: 600;
+    }
+
+    .changed-floor-row {
+      background: #fffbeb;
+    }
+
+    .area-compare-box {
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #f8fafc;
+      font-size: 12px;
+    }
+
+    .area-compare-box.diff-warn {
+      border-color: var(--warn-line);
+      background: var(--warn-bg);
+    }
+
+    .area-compare-box.diff-match {
+      border-color: var(--ok-line);
+      background: var(--ok-bg);
+    }
+
+    .area-compare-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .area-diff-badge {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #eaecf0;
+      color: var(--text);
+    }
+
+    .area-compare-box.diff-warn .area-diff-badge {
+      background: #fef0c7;
+      color: var(--warn-text);
+    }
+
+    .area-compare-box.diff-match .area-diff-badge {
+      background: #d1fadf;
+      color: var(--ok-text);
+    }
+
+    .area-compare-sub {
+      color: var(--muted);
+      font-size: 11.5px;
+    }
+
+    .sub-tag {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 12.5px;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+
+    .check-item input { margin-top: 2px; }
+
+    .btn-next {
+      margin-top: 10px;
+      width: 100%;
+      padding: 9px 12px;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-next:hover { background: #173db0; }
+
+    .result-panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+    }
+
+    .result-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .result-toolbar-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .result-mode-pill {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #eef2f6;
+      color: #344054;
+      font-weight: 700;
+    }
+
+    .result-mode-pill.pro {
+      background: var(--pro-soft);
+      color: var(--pro);
+      border: 1px solid var(--pro-line);
+    }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-action {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .btn-action:hover {
+      background: #f2f4f7;
+      border-color: #cbd5e1;
+    }
+
+    .btn-action.table-toggle.active {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-action.csv {
+      border-color: #c7d7fe;
+      background: #eef3ff;
+      color: #16338f;
+    }
+
+    .btn-action.csv:hover {
+      background: #dce6fe;
+    }
+
+    .btn-action.excel {
+      border-color: #abefc6;
+      background: #ecfdf3;
+      color: #067647;
+    }
+
+    .btn-action.excel:hover {
+      background: #d1fadf;
+    }
+
+    .empty-result {
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--muted);
+      border: 1px dashed var(--line);
+      border-radius: 10px;
+      background: #fafbfc;
+      font-size: 13.5px;
+    }
+
+    .scope-banner {
+      background: var(--accent-soft);
+      border: 1px solid #c7d7fe;
+      color: #16338f;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      line-height: 1.55;
+    }
+
+    .scope-banner ul {
+      margin: 6px 0 0 18px;
+      padding: 0;
+      font-size: 12.5px;
+    }
+
+    .mismatch-banner {
+      background: var(--err-bg);
+      border: 1px solid var(--err-line);
+      color: var(--err-text);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 12.5px;
+      margin-bottom: 14px;
+      line-height: 1.55;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .mismatch-item {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed var(--err-line);
+    }
+
+    .mismatch-item:last-child {
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .btn-fix-usage {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #b42318;
+      color: #ffffff;
+      border: none;
+      border-radius: 7px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.14s ease;
+    }
+
+    .btn-fix-usage:hover {
+      background: #912018;
+    }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .stat-box {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: #fafbfc;
+    }
+
+    .stat-num {
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .group-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 16px 0 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .table-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 16px 0 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .table-header-row .group-title {
+      margin: 0;
+      padding: 0;
+      border: none;
+    }
+
+    .filter-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .filter-btn {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--text);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .filter-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .eq-card {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      background: #fff;
+    }
+
+    .eq-card.hit {
+      border-color: var(--ok-line);
+      background: var(--ok-bg);
+    }
+
+    .eq-card.check {
+      border-color: var(--warn-line);
+      background: var(--warn-bg);
+    }
+
+    .eq-card.off {
+      background: var(--off-bg);
+      color: var(--off-text);
+      opacity: 0.78;
+    }
+
+    .eq-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+
+    .eq-name {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .tag-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .tag.hit { background: #d1fadf; color: var(--ok-text); }
+    .tag.check { background: #fef0c7; color: var(--warn-text); }
+    .tag.off { background: #eaecf0; color: var(--off-text); }
+
+    .scope-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #111827;
+      color: #ffffff;
+      white-space: nowrap;
+    }
+
+    .scope-pill.partial {
+      background: #1e4ed8;
+      color: #ffffff;
+    }
+
+    .scope-pill.retro {
+      background: #93370d;
+      color: #ffffff;
+    }
+
+    .scope-pill.itemized {
+      background: #475467;
+      color: #ffffff;
+    }
+
+    .scope-hint {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #93370d;
+      border: 1px dashed #f59e0b;
+      white-space: nowrap;
+    }
+
+    .eq-reason {
+      font-size: 12.5px;
+      margin: 4px 0 0;
+    }
+
+    .eq-extra {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .result-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      margin-top: 8px;
+    }
+
+    table.result-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      background: #fff;
+    }
+
+    table.result-table th, table.result-table td {
+      padding: 9px 10px;
+      border-bottom: 1px solid #eef2f6;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    table.result-table th {
+      background: #f8fafc;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    table.result-table tr.row-hit { background: var(--ok-bg); }
+    table.result-table tr.row-check { background: var(--warn-bg); }
+    table.result-table tr.row-off { background: var(--off-bg); color: var(--off-text); }
+
+    .btn-reset {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .btn-reset:hover { background: #f2f4f7; }
+
+    .notice {
+      margin-top: 18px;
+      font-size: 11.5px;
+      color: var(--muted);
+      border-top: 1px dashed var(--line);
+      padding-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>소방설비 판별기</h1>
+      <p>간편 모드로 빠르게 판별하고, 동일 용도 면적 자동 합산 및 정밀 모드로 정확도를 높입니다. (현행 2026.10.2. 시행령 기준)</p>
+    </div>
+    <div class="mode-switch-bar">
+      <span class="mode-label-text">정밀 판단 모드</span>
+      <label class="switch" title="정밀 판단 모드 전환">
+        <input type="checkbox" id="precisionToggle" />
+        <span class="slider"></span>
+      </label>
+      <span class="mode-badge-head" id="headerModeBadge">간편 OFF</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div>
+      <div class="step-card" id="stepWork">
+        <div class="step-header">
+          <div class="step-title"><span class="badge-step">1단계</span> 공사 종류 선택</div>
+          <button type="button" class="btn-reset" id="resetBtn">초기화</button>
+        </div>
+        <div class="grid-2" id="workTypeGroup">
+          <button type="button" class="choice-btn" data-work="new_build">
+            신축 · 개축 · 재축
+            <span class="choice-sub">현행 기준 전면 적용 대상</span>
+          </button>
+          <button type="button" class="choice-btn" data-work="extend">
+            증축
+            <span class="choice-sub">기존 부분 소급·구획 특례 분기</span>
+          </button>
+          <button type="button" class="choice-btn" data-work="change_use">
+            용도변경
+            <span class="choice-sub">동일 용도 자동 합산 · 변경 층/전 층 구분</span>
+          </button>
+          <button type="button" class="choice-btn" data-work="remodel">
+            대수선 · 리모델링
+            <span class="choice-sub">구조·방화·피난 변경 간섭 검토</span>
+          </button>
+          <button type="button" class="choice-btn span-2" data-work="relocate_temp">
+            이전 · 가설건축물
+            <span class="choice-sub">대지 내 이격거리·존치기간 특례·임시 설비 검토</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="step-card hidden" id="stepUsage">
+        <div class="step-header">
+          <div class="step-title" id="step2Title"><span class="badge-step">2단계</span> 특정소방대상물 주용도</div>
+          <button type="button" class="btn-inline-mode" id="inlinePrecisionBtn">정밀 모드 켜기</button>
+        </div>
+        <div class="grid-2" id="usageGroup">
+          <button type="button" class="choice-btn" data-usage="근린생활시설">근린생활시설<span class="choice-sub">고시원·학원 500㎡ / 단란 150㎡ 미만</span></button>
+          <button type="button" class="choice-btn" data-usage="숙박시설">숙박시설<span class="choice-sub">호텔·여관·고시원(500㎡ 이상)</span></button>
+          <button type="button" class="choice-btn" data-usage="노유자시설">노유자시설<span class="choice-sub">어린이집·요양원 등</span></button>
+          <button type="button" class="choice-btn" data-usage="의료시설">의료시설<span class="choice-sub">병원·요양병원·의원</span></button>
+          <button type="button" class="choice-btn" data-usage="공동주택">공동주택<span class="choice-sub">아파트·연립·다세대</span></button>
+          <button type="button" class="choice-btn" data-usage="공장·창고">공장·창고시설<span class="choice-sub">제조·물류·보관</span></button>
+          <button type="button" class="choice-btn" data-usage="업무·판매·문화">업무·판매·집회<span class="choice-sub">오피스·상가·공연장</span></button>
+          <button type="button" class="choice-btn" data-usage="기타">기타 용도<span class="choice-sub">교육연구·위락·수련·위험물</span></button>
+        </div>
+
+        <div class="detail-box hidden" id="precisionDetailBox">
+          <div class="detail-box-title">
+            <span id="detailBoxHeading">세부 용도 선택 (정밀 모드)</span>
+            <span style="font-size:11px;font-weight:600;">법령 세부 기준 반영</span>
+          </div>
+          <div class="grid-2" id="subUsageGroup"></div>
+          <div class="detail-checks" id="detailChecksGroup"></div>
+        </div>
+      </div>
+
+      <div class="step-card hidden" id="stepScale">
+        <div class="step-header">
+          <div class="step-title"><span class="badge-step">3단계</span> 규모 및 층별 바닥면적</div>
+        </div>
+
+        <div>
+          <label class="input-label" for="totalArea">연면적 (㎡)</label>
+          <input type="number" id="totalArea" min="0" step="10" placeholder="예: 450" />
+        </div>
+
+        <div class="field-row-2 hidden" id="floorCountRow">
+          <div>
+            <label class="input-label" for="aboveFloors">지상 층수 (1층 이상)</label>
+            <input type="number" id="aboveFloors" min="0" max="50" placeholder="예: 3" />
+          </div>
+          <div>
+            <label class="input-label" for="belowFloors">지하 층수 (선택)</label>
+            <input type="number" id="belowFloors" min="0" max="20" placeholder="예: 0" />
+          </div>
+        </div>
+
+        <div class="floor-section hidden" id="floorDetailSection">
+          <div class="floor-helper-bar">
+            <label class="input-label" id="floorTableLabel" style="margin:0;">층별 바닥면적 (㎡)</label>
+            <div class="hidden" id="changeUseFloorActions" style="display:flex;gap:6px;">
+              <button type="button" class="btn-mini" id="selectAllChangeFloorsBtn">전층 변경</button>
+              <button type="button" class="btn-mini" id="clearChangeFloorsBtn">선택 해제</button>
+            </div>
+          </div>
+          <div class="floor-table-wrap">
+            <table class="floor-table">
+              <thead id="floorTableHead"></thead>
+              <tbody id="floorTableBody"></tbody>
+            </table>
+          </div>
+          <div class="area-compare-box" id="areaCompareBox">
+            <div class="area-compare-top">
+              <span id="areaCompareMain">층별 합계: 0 ㎡ / 연면적: 미입력</span>
+              <span class="area-diff-badge" id="areaCompareBadge">입력 대기</span>
+            </div>
+            <div class="area-compare-sub" id="areaCompareSub">각 층 바닥면적을 입력하면 연면적과 차이(층별 합계 - 연면적)를 계산합니다.</div>
+          </div>
+          <button type="button" class="btn-next" id="openStep4Btn">다음: 4단계 추가 조건 입력</button>
+        </div>
+      </div>
+
+      <div class="step-card hidden" id="stepExtra">
+        <div class="step-header">
+          <div class="step-title"><span class="badge-step">4단계</span> 추가 조건</div>
+        </div>
+        <div class="field-row-2">
+          <div>
+            <label class="input-label" for="parkingArea">주차장 면적 (㎡)</label>
+            <input type="number" id="parkingArea" min="0" step="10" placeholder="미입력" />
+          </div>
+          <div>
+            <label class="input-label" for="occupants">수용인원 (명)</label>
+            <input type="number" id="occupants" min="0" step="5" placeholder="미입력" />
+          </div>
+        </div>
+        <label class="check-item">
+          <input type="checkbox" id="hasMultiUse" />
+          <span>다중이용업소 포함 가능성 있음 (노래연습장·고시원·단란주점·산후조리원 등)</span>
+        </label>
+        <label class="check-item hidden" id="wrapPartitionedExtend">
+          <input type="checkbox" id="partitionedExtend" />
+          <span><strong>[증축 특례]</strong> 기존 부분과 내화구조·자동방화셔터·60분+ 방화문으로 구획됨</span>
+        </label>
+        <label class="check-item hidden" id="wrapLowerRiskChange">
+          <input type="checkbox" id="lowerRiskChange" />
+          <span><strong>[용도변경 특례]</strong> 용도변경 시 화재 위험·연소 확대 요인이 줄어드는 경우 해당</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="result-panel">
+      <div class="result-toolbar">
+        <div class="result-toolbar-title">
+          <span>판별 결과</span>
+          <span class="result-mode-pill" id="resultModePill">간편 모드</span>
+        </div>
+        <div class="toolbar-actions hidden" id="resultActions">
+          <button type="button" class="btn-action table-toggle" id="toggleTableBtn">결과 표 보기</button>
+          <button type="button" class="btn-action" id="copySummaryBtn">요약 복사</button>
+          <button type="button" class="btn-action csv" id="exportCsvBtn">CSV 저장 (.csv)</button>
+          <button type="button" class="btn-action excel" id="exportExcelBtn">엑셀 저장 (.xls)</button>
+        </div>
+      </div>
+
+      <div class="empty-result" id="emptyResult">
+        왼쪽 <strong>1단계에서 공사 종류</strong>를 클릭하면 검토 대상 소방설비 후보와 설치 범위가 나타납니다.
+      </div>
+
+      <div id="resultContent" class="hidden">
+        <div class="scope-banner" id="scopeBanner"></div>
+        <div class="mismatch-banner hidden" id="mismatchBanner"></div>
+
+        <div class="summary-strip">
+          <div class="stat-box">
+            <div class="stat-num" id="countHit" style="color: var(--ok-text);">0</div>
+            <div class="stat-label">유력 / 검토 대상</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="countCheck" style="color: var(--warn-text);">0</div>
+            <div class="stat-label">추가 확인 필요</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="countOff" style="color: var(--off-text);">0</div>
+            <div class="stat-label">현재 기준 미해당</div>
+          </div>
+        </div>
+
+        <div id="cardViewSection">
+          <div class="group-title">1. 유력 / 검토 대상 설비</div>
+          <div id="listHit"></div>
+
+          <div class="group-title">2. 추가 확인 필요 설비</div>
+          <div id="listCheck"></div>
+
+          <div class="group-title">3. 현재 기준 미해당 설비</div>
+          <div id="listOff"></div>
+        </div>
+
+        <div id="tableViewSection" class="hidden">
+          <div class="table-header-row">
+            <div class="group-title">설비 판별 요약 표</div>
+            <div class="filter-pills" id="tableFilterGroup">
+              <button type="button" class="filter-btn active" data-filter="all">전체 보기</button>
+              <button type="button" class="filter-btn" data-filter="actionable">검토 대상·추가 확인만</button>
+            </div>
+          </div>
+          <div class="result-table-wrap">
+            <table class="result-table">
+              <thead>
+                <tr>
+                  <th>구분</th>
+                  <th>소방설비명</th>
+                  <th>설치 범위</th>
+                  <th>판정 근거</th>
+                  <th>체크 포인트</th>
+                </tr>
+              </thead>
+              <tbody id="resultTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="notice">
+          ※ 본 도구는 「소방시설 설치 및 관리에 관한 법률 시행령」 [별표 4] 및 제15조(2026.10.2. 시행 기준), 「건축법」 주요 개념을 바탕으로 구성한 예비 검토용 모델입니다. 실제 인허가·설계 반영 전 법령 원문, 층별 평면도, 방화구획, 개구부(무창층 판정), 다중이용업소 영업장 면적 및 관할 소방서 협의를 반드시 확인하세요.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const WORK_TYPE_LABELS = {
+      new_build: "신축 · 개축 · 재축",
+      extend: "증축",
+      change_use: "용도변경",
+      remodel: "대수선 · 리모델링",
+      relocate_temp: "이전 · 가설건축물"
+    };
+
+    const USAGE_LIST = [
+      "근린생활시설",
+      "숙박시설",
+      "노유자시설",
+      "의료시설",
+      "공동주택",
+      "공장·창고",
+      "업무·판매·문화",
+      "기타"
+    ];
+
+    const SUB_USAGE_CONFIG = {
+      "근린생활시설": {
+        options: [
+          { id: "nl_general", label: "일반 제1·2종 근린생활시설", sub: "소매점·사무소·일반음식점 등" },
+          { id: "nl_gosiwon_under500", label: "고시원 · 다중생활시설 (500㎡ 미만)", sub: "제2종 근생 분류 · 간이SP/자탐 검토" },
+          { id: "nl_danran_under150", label: "단란주점 (150㎡ 미만)", sub: "제2종 근생 분류 · 다중이용업소 검토" },
+          { id: "nl_academy_under500", label: "학원 · 교습소 · 독서실 (500㎡ 미만)", sub: "제2종 근생 분류 · 면적 합산 주의" },
+          { id: "nl_vulnerable", label: "취약·집합형 근린생활시설", sub: "목욕장·산후조리원·다중이용업소 밀집" }
+        ],
+        checks: [
+          { id: "nl_over_1000_mix", label: "근린생활시설 용도 바닥면적 합계가 1,000㎡ 이상임 (간이SP·스프링클러 검토)" }
+        ]
+      },
+      "숙박시설": {
+        options: [
+          { id: "accom_hotel", label: "호텔 · 여관 · 휴양콘도", sub: "일반 숙박시설 (전 층 자탐 대상)" },
+          { id: "accom_gosiwon_over500", label: "고시원 · 다중생활시설 (500㎡ 이상)", sub: "숙박시설 분류 · 간이SP/자탐 검토" }
+        ],
+        checks: []
+      },
+      "노유자시설": {
+        options: [
+          { id: "elder_live", label: "생활·입소형 노유자시설", sub: "노인요양원·장애인거주시설 등 (전 층 강화)" },
+          { id: "elder_day", label: "이용형 노유자시설", sub: "어린이집·주야간보호센터 등 (300/600㎡ 기준)" }
+        ],
+        checks: []
+      },
+      "의료시설": {
+        options: [
+          { id: "med_nursing", label: "요양병원 · 정신병원", sub: "스프링클러·자탐 강화 대상" },
+          { id: "med_hospital", label: "종합병원 · 병원", sub: "입원실 보유 병원급 의료기관" },
+          { id: "med_clinic", label: "의원 · 치과 · 한의원", sub: "외래 중심 또는 소규모 입원실" }
+        ],
+        checks: [
+          { id: "med_inpatient", label: "입원실(병상) 또는 인공신장실이 설치된 의료시설임" }
+        ]
+      },
+      "공동주택": {
+        options: [
+          { id: "apt_main", label: "아파트", sub: "전 층 자탐 · 6층 이상 전 층 스프링클러" },
+          { id: "apt_row", label: "연립주택 · 다세대주택", sub: "주택전용 간이스프링클러·자탐 기준 적용" },
+          { id: "apt_dorm", label: "기숙사", sub: "전 층 자탐 및 규모별 소화설비 검토" }
+        ],
+        checks: []
+      },
+      "공장·창고": {
+        options: [
+          { id: "fac_general", label: "일반 공장 (제조업소)", sub: "생산·가공·조립 작업장" },
+          { id: "fac_warehouse", label: "창고 · 물류시설", sub: "보관·집배송·물류창고" }
+        ],
+        checks: [
+          { id: "fac_special_combust", label: "특수가연물 저장·취급 또는 물류창고 기준 해당" }
+        ]
+      },
+      "업무·판매·문화": {
+        options: [
+          { id: "biz_office", label: "일반 업무시설 (오피스)", sub: "사무실·공공업무시설" },
+          { id: "biz_retail", label: "판매시설 · 운수시설", sub: "백화점·대형마트·여객터미널" },
+          { id: "biz_culture", label: "문화·집회 · 종교시설", sub: "공연장·영화관·예식장·교회" }
+        ],
+        checks: []
+      },
+      "기타": {
+        options: [
+          { id: "etc_edu_over500", label: "교육연구시설 · 학원 (500㎡ 이상)", sub: "학교·학원(500㎡ 이상)·연구소" },
+          { id: "etc_amuse_danran_over150", label: "위락시설 · 단란주점 (150㎡ 이상)", sub: "단란주점(150㎡ 이상)·유흥주점" },
+          { id: "etc_training", label: "수련시설", sub: "유스호스텔·청소년수련원 (숙박형 강화)" },
+          { id: "etc_hazard", label: "위험물 · 특수시설", sub: "위험물저장처리·발전·지하구 등" }
+        ],
+        checks: []
+      }
+    };
+
+    const AREA_THRESHOLD_RULES = {
+      nl_gosiwon_under500: {
+        limit: 500,
+        mode: "must_be_under",
+        currentName: "근린생활시설 > 고시원·다중생활시설 (500㎡ 미만)",
+        targetName: "숙박시설 > 고시원·다중생활시설 (500㎡ 이상)",
+        fixUsage: "숙박시설",
+        fixSubUsage: "accom_gosiwon_over500"
+      },
+      accom_gosiwon_over500: {
+        limit: 500,
+        mode: "must_be_over_or_equal",
+        currentName: "숙박시설 > 고시원·다중생활시설 (500㎡ 이상)",
+        targetName: "근린생활시설 > 고시원·다중생활시설 (500㎡ 미만)",
+        fixUsage: "근린생활시설",
+        fixSubUsage: "nl_gosiwon_under500"
+      },
+      nl_danran_under150: {
+        limit: 150,
+        mode: "must_be_under",
+        currentName: "근린생활시설 > 단란주점 (150㎡ 미만)",
+        targetName: "기타 > 위락시설·단란주점 (150㎡ 이상)",
+        fixUsage: "기타",
+        fixSubUsage: "etc_amuse_danran_over150"
+      },
+      etc_amuse_danran_over150: {
+        limit: 150,
+        mode: "must_be_over_or_equal",
+        currentName: "기타 > 위락시설·단란주점 (150㎡ 이상)",
+        targetName: "근린생활시설 > 단란주점 (150㎡ 미만)",
+        fixUsage: "근린생활시설",
+        fixSubUsage: "nl_danran_under150"
+      },
+      nl_academy_under500: {
+        limit: 500,
+        mode: "must_be_under",
+        currentName: "근린생활시설 > 학원·교습소·독서실 (500㎡ 미만)",
+        targetName: "기타 > 교육연구시설·학원 (500㎡ 이상)",
+        fixUsage: "기타",
+        fixSubUsage: "etc_edu_over500"
+      },
+      etc_edu_over500: {
+        limit: 500,
+        mode: "must_be_over_or_equal",
+        currentName: "기타 > 교육연구시설·학원 (500㎡ 이상)",
+        targetName: "근린생활시설 > 학원·교습소·독서실 (500㎡ 미만)",
+        fixUsage: "근린생활시설",
+        fixSubUsage: "nl_academy_under500"
+      }
+    };
+
+    const state = {
+      stepReached: 0,
+      precisionMode: false,
+      workType: null,
+      usage: null,
+      subUsage: null,
+      detailFlags: {},
+      totalArea: null,
+      aboveFloors: null,
+      belowFloors: null,
+      step4Open: false,
+      tableViewOpen: false,
+      tableFilter: "all",
+      parkingArea: null,
+      occupants: null,
+      hasMultiUse: false,
+      partitionedExtend: false,
+      lowerRiskChange: false,
+      floors: []
+    };
+
+    function getDefaultSubUsage(usage) {
+      const cfg = SUB_USAGE_CONFIG[usage];
+      return cfg && cfg.options.length ? cfg.options[0].id : null;
+    }
+
+    function getSubUsageLabel(usage, subUsageId) {
+      if (!usage || !subUsageId) return "";
+      const cfg = SUB_USAGE_CONFIG[usage];
+      if (!cfg) return "";
+      const found = cfg.options.find(o => o.id === subUsageId);
+      return found ? found.label : "";
+    }
+
+    function isGosiwonSub(subId) {
+      return subId === "nl_gosiwon_under500" || subId === "accom_gosiwon_over500";
+    }
+
+    function isDanranSub(subId) {
+      return subId === "nl_danran_under150" || subId === "etc_amuse_danran_over150";
+    }
+
+    function getChangedFloors(s) {
+      return s.floors.filter(f => f.changeTarget && f.nextUsage);
+    }
+
+    function getChangedAreaSum(s) {
+      return getChangedFloors(s).reduce((acc, f) => acc + (f.area ?? 0), 0);
+    }
+
+    function getChangedFloorNames(s) {
+      return getChangedFloors(s).map(f => f.label).join(", ");
+    }
+
+    function groupChangedFloorsBySubUsage(s) {
+      const map = new Map();
+      const changed = getChangedFloors(s);
+
+      changed.forEach(f => {
+        const usage = f.nextUsage;
+        const subUsage = f.nextSubUsage || getDefaultSubUsage(usage);
+        const key = `${usage}::${subUsage}`;
+        if (!map.has(key)) {
+          map.set(key, {
+            key,
+            usage,
+            subUsage,
+            areaSum: 0,
+            floors: []
+          });
+        }
+        const entry = map.get(key);
+        entry.areaSum += (f.area ?? 0);
+        entry.floors.push(f);
+      });
+
+      return Array.from(map.values());
+    }
+
+    function getSameUsageUnchangedInfo(s, targetUsage) {
+      if (s.workType !== "change_use" || !s.usage || !targetUsage || s.usage !== targetUsage) {
+        return null;
+      }
+      const unchangedSameFloors = s.floors.filter(f => !f.changeTarget);
+      const unchangedAreaSum = unchangedSameFloors.reduce((acc, f) => acc + (f.area ?? 0), 0);
+      const floorNames = unchangedSameFloors.map(f => f.label).join(", ");
+
+      return {
+        unchangedAreaSum,
+        floorNames,
+        hasUnchangedFloors: unchangedSameFloors.length > 0
+      };
+    }
+
+    function getEffectiveUsageArea(s, targetUsage, groupAreaSum) {
+      const sameInfo = getSameUsageUnchangedInfo(s, targetUsage);
+      if (sameInfo && sameInfo.hasUnchangedFloors) {
+        return {
+          effectiveArea: groupAreaSum + sameInfo.unchangedAreaSum,
+          combinedWithUnchanged: true,
+          unchangedAreaSum: sameInfo.unchangedAreaSum,
+          unchangedFloorNames: sameInfo.floorNames
+        };
+      }
+      return {
+        effectiveArea: groupAreaSum,
+        combinedWithUnchanged: false,
+        unchangedAreaSum: 0,
+        unchangedFloorNames: ""
+      };
+    }
+
+    function getAreaMismatchItems(s) {
+      if (!s.precisionMode) return [];
+      const items = [];
+      const isChangeUse = s.workType === "change_use";
+      const changedFloors = getChangedFloors(s);
+
+      if (isChangeUse && changedFloors.length > 0) {
+        const groups = groupChangedFloorsBySubUsage(s);
+
+        groups.forEach(group => {
+          const rule = AREA_THRESHOLD_RULES[group.subUsage];
+          if (!rule) return;
+
+          const floorLabels = group.floors.map(f => f.label).join(", ");
+          const hasAnyArea = group.floors.some(f => f.area !== null);
+          if (!hasAnyArea || group.areaSum <= 0) return;
+
+          const effInfo = getEffectiveUsageArea(s, group.usage, group.areaSum);
+          const sameUsageNote = effInfo.combinedWithUnchanged
+            ? ` (기존 미변경 층[${effInfo.unchangedFloorNames}, ${effInfo.unchangedAreaSum.toLocaleString()}㎡] 동일 용도 합산 시 ${effInfo.effectiveArea.toLocaleString()}㎡)`
+            : "";
+
+          const areaDesc = `${floorLabels} 변경 층 합계 ${group.areaSum.toLocaleString()}㎡${sameUsageNote}`;
+
+          if (rule.mode === "must_be_under" && effInfo.effectiveArea >= rule.limit) {
+            items.push({
+              html: `[용도·면적 불일치 경고 · ${floorLabels}] 현재 '${rule.currentName}'으로 지정되었으나, ${areaDesc}로 ${rule.limit}㎡ 이상입니다. 동일 건축물 내 해당 용도 바닥면적 합계가 ${rule.limit}㎡ 이상이면 <strong>'${rule.targetName}'</strong> 분류를 검토해야 합니다.`,
+              fixUsage: rule.fixUsage,
+              fixSubUsage: rule.fixSubUsage,
+              targetSubGroupKey: group.key,
+              buttonLabel: `${floorLabels} → '${rule.targetName}'으로 전환`
+            });
+          } else if (rule.mode === "must_be_over_or_equal" && effInfo.effectiveArea < rule.limit) {
+            items.push({
+              html: `[용도·면적 불일치 경고 · ${floorLabels}] 현재 '${rule.currentName}'으로 지정되었으나, ${areaDesc}로 ${rule.limit}㎡ 미만입니다. 동일 건축물 내 해당 용도 바닥면적 합계가 ${rule.limit}㎡ 미만이면 <strong>'${rule.targetName}'</strong> 분류를 검토해야 합니다.`,
+              fixUsage: rule.fixUsage,
+              fixSubUsage: rule.fixSubUsage,
+              targetSubGroupKey: group.key,
+              buttonLabel: `${floorLabels} → '${rule.targetName}'으로 전환`
+            });
+          }
+        });
+
+        return items;
+      }
+
+      const rule = AREA_THRESHOLD_RULES[s.subUsage];
+      if (!rule || s.totalArea === null || s.totalArea <= 0) return [];
+
+      const areaLabel = `입력된 연면적 ${s.totalArea.toLocaleString()}㎡`;
+      if (rule.mode === "must_be_under" && s.totalArea >= rule.limit) {
+        items.push({
+          html: `[용도·면적 불일치 경고] 현재 '${rule.currentName}'을 선택하셨지만, ${areaLabel}로 ${rule.limit}㎡ 이상입니다. 동일 건축물 내 해당 용도 바닥면적 합계가 ${rule.limit}㎡ 이상이면 <strong>'${rule.targetName}'</strong>으로 분류해야 합니다.`,
+          fixUsage: rule.fixUsage,
+          fixSubUsage: rule.fixSubUsage,
+          targetSubGroupKey: null,
+          buttonLabel: `'${rule.targetName}'으로 자동 전환`
+        });
+      } else if (rule.mode === "must_be_over_or_equal" && s.totalArea < rule.limit) {
+        items.push({
+          html: `[용도·면적 불일치 경고] 현재 '${rule.currentName}'을 선택하셨지만, ${areaLabel}로 ${rule.limit}㎡ 미만입니다. 동일 건축물 내 해당 용도 바닥면적 합계가 ${rule.limit}㎡ 미만이면 <strong>'${rule.targetName}'</strong>으로 분류해야 합니다.`,
+          fixUsage: rule.fixUsage,
+          fixSubUsage: rule.fixSubUsage,
+          targetSubGroupKey: null,
+          buttonLabel: `'${rule.targetName}'으로 자동 전환`
+        });
+      }
+
+      return items;
+    }
+
+    function applySuggestedUsageFix(fixUsage, fixSubUsage, targetSubGroupKey) {
+      const isChangeUse = state.workType === "change_use";
+      const changedFloors = getChangedFloors(state);
+
+      if (isChangeUse && changedFloors.length > 0 && targetSubGroupKey) {
+        changedFloors.forEach(f => {
+          const currentSub = f.nextSubUsage || getDefaultSubUsage(f.nextUsage);
+          if (`${f.nextUsage}::${currentSub}` === targetSubGroupKey) {
+            f.nextUsage = fixUsage;
+            f.nextSubUsage = fixSubUsage;
+          }
+        });
+        renderFloorTable();
+        renderResults();
+        return;
+      }
+
+      state.usage = fixUsage;
+      state.detailFlags = {};
+      state.subUsage = fixSubUsage;
+
+      document.querySelectorAll("#usageGroup .choice-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.usage === fixUsage);
+      });
+
+      if (isChangeUse) {
+        renderFloorTable();
+      }
+      renderResults();
+    }
+
+    function formatMatchedScope(matchedFloors, isPartialChange, fallbackText = "전층·해당 영업장") {
+      if (!matchedFloors || matchedFloors.length === 0) {
+        return { scope: fallbackText, scopeType: "partial" };
+      }
+      const names = matchedFloors.map(f => f.label).join(", ");
+      return {
+        scope: isPartialChange ? `변경 층 한정 (${names})` : `${names} 해당`,
+        scopeType: "partial"
+      };
+    }
+
+    function sumFloorAreas(floorList) {
+      return floorList.reduce((acc, f) => acc + (f.area ?? 0), 0);
+    }
+
+    const EQUIPMENT_RULES = [
+      {
+        id: "extinguisher",
+        name: "소화기구 (소형·대형 소화기, 간이소화용구, 자동확산소화기)",
+        hintScope: "예상: 전층·실별 배치",
+        check(s) {
+          const isChangeUse = s.workType === "change_use";
+          const changedFloors = getChangedFloors(s);
+          const isPartialChange = isChangeUse && changedFloors.length > 0 && changedFloors.length < s.floors.length;
+
+          if (isChangeUse && changedFloors.length > 0) {
+            const groups = groupChangedFloorsBySubUsage(s);
+            const changedArea = getChangedAreaSum(s);
+            const floorNames = getChangedFloorNames(s);
+
+            if (s.precisionMode) {
+              const strongGroups = groups.filter(g =>
+                g.subUsage === "med_nursing" ||
+                g.subUsage === "elder_live" ||
+                isGosiwonSub(g.subUsage) ||
+                isDanranSub(g.subUsage)
+              );
+              if (strongGroups.length > 0) {
+                const matchedFloors = strongGroups.flatMap(g => g.floors);
+                const { scope, scopeType } = formatMatchedScope(matchedFloors, isPartialChange, "전층·실별 배치");
+                const gFloors = matchedFloors.map(f => f.label).join(", ");
+                return {
+                  status: "hit",
+                  scope,
+                  scopeType,
+                  reason: `[정밀 · 용도 자체 기준] ${gFloors} (변경 층 합계 ${sumFloorAreas(matchedFloors).toLocaleString()}㎡) — 소화기구·자동확산소화기 배치 검토`
+                };
+              }
+            }
+
+            if (isPartialChange) {
+              if (changedArea >= 33 || changedFloors.some(f => (f.area ?? 0) >= 33)) {
+                return {
+                  status: "hit",
+                  scope: `변경 층 한정 (${floorNames})`,
+                  scopeType: "partial",
+                  reason: `용도변경 대상 층(${floorNames}, 합계 ${changedArea.toLocaleString()}㎡) 33㎡ 이상 — 변경 층 보행거리 기준 배치 검토`
+                };
+              }
+              return { status: "check", reason: `용도변경 층(${floorNames}) 면적 33㎡ 미만 — 변경 실별 소화기구 보완 필요 여부 확인` };
+            }
+          }
+
+          if (!s.usage) return { status: "check", reason: "주용도 선택 후 세부 기준 확인 필요" };
+          if (s.totalArea === null) return { status: "check", reason: "연면적 입력 시 33㎡ 기준 판별 가능" };
+          if (s.totalArea >= 33) {
+            return {
+              status: "hit",
+              scope: isChangeUse ? "전 층 소급·연동 검토" : "전층·실별 배치",
+              scopeType: isChangeUse ? "retro" : "itemized",
+              reason: `연면적 ${s.totalArea.toLocaleString()}㎡ (33㎡ 이상 기본 대상 — 층별·실별 보행거리 기준 배치)`
+            };
+          }
+          return { status: "check", reason: "33㎡ 미만이나 용도·특정 조건에 따라 설치 여부 확인 필요" };
+        },
+        extra: "층별·실별 보행거리 및 능력단위 기준 확인"
+      },
+      {
+        id: "indoor_hydrant",
+        name: "옥내소화전설비",
+        hintScope: "예상: 해당 시 전층 해당",
+        check(s) {
+          const isChangeUse = s.workType === "change_use";
+          const changedFloors = getChangedFloors(s);
+          const isPartialChange = isChangeUse && changedFloors.length > 0 && changedFloors.length < s.floors.length;
+
+          if (s.precisionMode && s.detailFlags.fac_special_combust && s.totalArea !== null && s.totalArea >= 750) {
+            return {
+              status: "hit",
+              scope: isChangeUse ? "전 층 소급·연동 검토" : "전층 해당",
+              scopeType: isChangeUse ? "retro" : "all",
+              reason: `[정밀] 특수가연물 저장·취급 연면적 ${s.totalArea.toLocaleString()}㎡ (750㎡ 이상 충족 — ${isChangeUse ? "전 층 소급 검토 대상" : "전 층 설치 대상"})`
+            };
+          }
+
+          if (s.totalArea !== null && s.totalArea >= 3000) {
+            return {
+              status: "hit",
+              scope: isChangeUse ? "전 층 소급·연동 검토" : "전층 해당",
+              scopeType: isChangeUse ? "retro" : "all",
+              reason: `연면적 ${s.totalArea.toLocaleString()}㎡ (3,000㎡ 이상 기준 충족 — ${isChangeUse ? "전 층 소급·연계 검토 대상" : "전 층 설치 대상"})`
+            };
+          }
+
+          const floorPool = isPartialChange ? changedFloors : s.floors;
+          const hit600Floor = floorPool.find(
+            f => f.area !== null && (f.isBasement || (!f.isBasement && f.windowless) || f.floorNum >= 4) && f.area >= 600
+          );
+          if (hit600Floor) {
+            return {
+              status: "hit",
+              scope: isChangeUse ? "전 층 소급·연동 검토" : "전층 해당",
+              scopeType: isChangeUse ? "retro" : "all",
+              reason: `${hit600Floor.label} 바닥면적 ${hit600Floor.area.toLocaleString()}㎡ (지하·지상무창·4층 이상 600㎡ 이상 — ${isChangeUse ? "전 층 소급 여부 확인" : "전 층 설치 대상"})`
+            };
+          }
+
+          const candidateUsages = isChangeUse && changedFloors.length > 0
+            ? Array.from(new Set(changedFloors.map(f => f.nextUsage)))
+            : (s.usage ? [s.usage] : []);
+
+          const narrowInCandidates = candidateUsages.filter(u => ["근린생활시설", "업무·판매·문화", "공장·창고"].includes(u));
+
+          if (narrowInCandidates.length > 0 && s.totalArea !== null && s.totalArea >= 1500) {
+            return {
+              status: "hit",
+              scope: isChangeUse ? "전 층 소급·연동 검토" : "전층 해당",
+              scopeType: isChangeUse ? "retro" : "all",
+              reason: `${narrowInCandidates.join(", ")} 및 연면적 ${s.totalArea.toLocaleString()}㎡ (1,500㎡ 이상 기준 충족 — ${isChangeUse ? "전 층 소급 검토 대상" : "전 층 설치 대상"})`
+            };
+          }
+
+          if (narrowInCandidates.length > 0) {
+            const hit300Floor = floorPool.find(
+              f => f.area !== null && (f.isBasement || (!f.isBasement && f.windowless) || f.floorNum >= 4) && f.area >= 300
+            );
+            if (hit300Floor) {
+              return {
+                status: "hit",
+                scope: isChangeUse ? "전 층 소급·연동 검토" : "전층 해당",
+                scopeType: isChangeUse ? "retro" : "all",
+                reason: `${narrowInCandidates.join(", ")} ${hit300Floor.label} 바닥면적 ${hit300Floor.area.toLocaleString()}㎡ (지하·지상무창·4층 이상 300㎡ 이상 — ${isChangeUse ? "전 층 소급 검토 대상" : "전 층 설치 대상"})`
+              };
+            }
+          }
+
+          if (!s.usage && candidateUsages.length === 0) {
+            return { status: "check", reason: "주용도 및 연면적·층별 바닥면적 입력 후 판별" };
+          }
+          if (s.totalArea === null) {
+            return { status: "check", reason: "연면적 및 층별 바닥면적 입력 대기 중" };
+          }
+          if (narrowInCandidates.length > 0 && s.totalArea >= 1000) {
+            return { status: "check", reason: `${narrowInCandidates.join(", ")} (연면적 ${s.totalArea.toLocaleString()}㎡) — 세부 용도·개구부·특수가연물 확인 권장` };
+          }
+          return { status: "off", reason: "현재 입력된 용도·연면적·층별 바닥면적 기준 미충족" };
+        },
+        extra: "기준 충족 시 원칙적으로 건축물 전 층(또는 용도변경 소급 대상 층)에 설치"
+      },
+      {
+        id: "auto_alarm",
+        name: "자동화재탐지설비",
+        hintScope: "예상: 해당 시 전층 해당",
+        check(s) {
+          const isChangeUse = s.workType === "change_use";
+          const changedFloors = getChangedFloors(s);
+          const isPartialChange = isChangeUse && changedFloors.length > 0 && changedFloors.length < s.floors.length;
+          const totalArea = s.totalArea ?? 0;
+          const above = s.aboveFloors ?? 0;
+
+          if (s.precisionMode) {
+            if (isChangeUse && changedFloors.length > 0) {
+              const groups = groupChangedFloorsBySubUsage(s);
+
+              const alwaysGroups = groups.filter(g =>
+                ["apt_main", "apt_dorm", "accom_hotel", "med_nursing", "elder_live"].includes(g.subUsage) ||
+                isGosiwonSub(g.subUsage)
+              );
+              if (alwaysGroups.length > 0) {
+                const gFloors = alwaysGroups.flatMap(g => g.floors).map(f => f.label).join(", ");
+                const firstEff = getEffectiveUsageArea(s, alwaysGroups[0].usage, alwaysGroups[0].areaSum);
+                const sameNote = firstEff.combinedWithUnchanged
+                  ? ` (기존 미변경 층 ${firstEff.unchangedFloorNames} ${firstEff.unchangedAreaSum.toLocaleString()}㎡ 합산 시 ${firstEff.effectiveArea.toLocaleString()}㎡)`
+                  : "";
+                return {
+                  status: "hit",
+                  scope: isPartialChange ? "전 층 소급·연동 검토" : "전층 해당",
+                  scopeType: isPartialChange ? "retro" : "all",
+                  reason: `[정밀] ${gFloors}에 전 층 자탐 대상 세부 용도 편입${sameNote} — 자동화재탐지설비 전 층 소급·연동 검토 대상`
+                };
+              }
+
+              const matchedAreaGroups = groups.filter(g => {
+                const eff = getEffectiveUsageArea(s, g.usage, g.areaSum).effectiveArea;
+                if (g.subUsage === "etc_amuse_danran_over150" && eff >= 600) return true;
+                if (g.subUsage === "elder_day" && eff >= 400) return true;
+                if ((g.subUsage === "med_hospital" || s.detailFlags.med_inpatient) && eff >= 300) return true;
+                if (g.subUsage === "etc_training" && eff >= 400) return true;
+                return false;
+              });
+
+              if (matchedAreaGroups.length > 0) {
+                const gFloors = matchedAreaGroups.flatMap(g => g.floors).map(f => f.label).join(", ");
+                return {
+                  status: "hit",
+                  scope: isPartialChange ? "전 층 소급·연동 검토" : "전층 해당",
+                  scopeType: isPartialChange ? "retro" : "all",
+                  reason: `[정밀 · 동일 용도 자동 합산] ${gFloors} 세부 용도 면적 기준 충족 — 자동화재탐지설비 전 층 소급·연동 검토 대상`
+                };
+              }
+
+              const danranAnyGroups = groups.filter(g => isDanranSub(g.subUsage));
+              if (danranAnyGroups.length > 0) {
+                const gFloors = danranAnyGroups.flatMap(g => g.floors).map(f => f.label).join(", ");
+                return {
+                  status: "check",
+                  reason: `[정밀] ${gFloors} 단란주점 계열 — 다중이용업소·영업장/층 면적 기준 확인 필요`
+                };
+              }
+            } else if (s.usage) {
+              const subId = s.subUsage || getDefaultSubUsage(s.usage);
+              if (["apt_main", "apt_dorm", "accom_hotel", "med_nursing", "elder_live"].includes(subId) || isGosiwonSub(subId)) {
+                return {
+                  status: "hit",
+                  scope: isChangeUse ? "전 층 소급·연동 검토" : "전층 해당",
+                  scopeType: isChangeUse ? "retro" : "all",
+                  reason: `[정밀] ${getSubUsageLabel(s.usage, subId)} — 전 층 자동화재탐지설비 대상`
+                };
+              }
+              if (s.totalArea !== null) {
+                if (subId === "etc_amuse_danran_over150" && totalArea >= 600) {
+                  return {
+                    status: "hit",
+                    scope: isChangeUse ? "전 층 소급·연동 검토" : "전층 해당",
+                    scopeType: isChangeUse ? "retro" : "all",
+                    reason: `[정밀] 위락시설(단란주점 150㎡ 이상) 연면적 ${totalArea.toLocaleString()}㎡ (600㎡ 이상 기준 충족)`
+                  };
+                }
+                if (subId === "elder_day" && totalArea >= 400) {
+                  return {
+                    status: "hit",
+                    scope: isChangeUse ? "전 층 소급·연동 검토" : "전층 해당",
+                    scopeType: isChangeUse ? "retro" : "all",
+                    reason: `[정밀] 이용형 노유자시설 연면적 ${totalArea.toLocaleString()}㎡ (400㎡ 이상 기준 충족)`
+                  };
+                }
+                if ((subId === "med_hospital" || s.detailFlags.med_inpatient) && totalArea >= 300) {
+                  return {
+                    status: "hit",
+                    scope: isChangeUse ? "전 층 소급·연동 검토" : "전층 해당",
+                    scopeType: isChangeUse ? "retro" : "all",
+                    reason: `[정밀] 입원실 보유 의료시설 연면적 ${totalArea.toLocaleString()}㎡ (300㎡ 이상 기준 충족)`
+                  };
+                }
+                if (subId === "etc_training" && totalArea >= 400) {
+                  return {
+                    status: "hit",
+                    scope: isChangeUse ? "전 층 소급·연동 검토" : "전층 해당",
+                    scopeType: isChangeUse ? "retro" : "all",
+                    reason: `[정밀] 수련시설 연면적 ${totalArea.toLocaleString()}㎡ (400㎡ 이상 기준 충족)`
+                  };
+                }
+              }
+              if (isDanranSub(subId)) {
+                return {
+                  status: "check",
+                  reason: `[정밀] ${getSubUsageLabel(s.usage, subId)} — 다중이용업소·면적 기준 확인 필요`
+                };
+              }
+            }
+          }
+
+          if (!s.usage && changedFloors.length === 0) {
+            return { status: "check", reason: "주용도 선택 시 용도별 면적·층수 기준 판별" };
+          }
+
+          const activeUsages = isChangeUse && changedFloors.length > 0
+            ? Array.from(new Set(changedFloors.map(f => f.nextUsage)))
+            : [s.usage];
+
+          const special600 = activeUsages.some(u => ["숙박시설", "노유자시설", "의료시설", "공동주택"].includes(u));
+          const midGroup = activeUsages.some(u => ["근린생활시설", "업무·판매·문화", "공장·창고"].includes(u));
+
+          if (s.totalArea !== null && special600 && totalArea >= 600) {
+            return {
+              status: "hit",
+              scope: isChangeUse ? "전 층 소급·연동 검토" : "전층 해당",
+              scopeType: isChangeUse ? "retro" : "all",
+              reason: `${activeUsages.join(", ")} 및 연면적 ${totalArea.toLocaleString()}㎡ (600㎡ 이상 — ${isChangeUse ? "전 층 소급 검토 대상" : "전 층 설치 대상"})`
+            };
+          }
+          if (s.aboveFloors !== null && above >= 6) {
+            return {
+              status: "hit",
+              scope: isChangeUse ? "전 층 소급·연동 검토" : "전층 해당",
+              scopeType: isChangeUse ? "retro" : "all",
+              reason: `지상 ${above}층 (6층 이상 전 층 기준 충족 — ${isChangeUse ? "전 층 소급 검토 대상" : "전 층 설치 대상"})`
+            };
+          }
+          if (s.floors.some(f => f.area !== null && (f.isBasement || (!f.isBasement && f.windowless)) && f.area >= 300)) {
+            return {
+              status: "hit",
+              scope: isChangeUse ? "전 층 소급·연동 검토" : "전층 해당",
+              scopeType: isChangeUse ? "retro" : "all",
+              reason: `지하층 또는 지상 무창층 중 바닥면적 300㎡ 이상 층 존재 — ${isChangeUse ? "전 층 소급 검토 대상" : "전 층 설치 대상"}`
+            };
+          }
+          if (s.totalArea === null) {
+            return { status: "check", reason: `${activeUsages.join(", ")} 기준 연면적 입력 대기 중` };
+          }
+          if (midGroup && totalArea >= 600) {
+            return { status: "check", reason: `${activeUsages.join(", ")} (연면적 ${totalArea.toLocaleString()}㎡) — 용도군별(600㎡/1,000㎡/2,000㎡) 세부 기준 확인 필요` };
+          }
+          if (s.hasMultiUse) {
+            return { status: "check", reason: "다중이용업소 포함 가능성 체크됨 — 업종·면적 연동 기준 확인 필요" };
+          }
+          return { status: "off", reason: "현재 입력된 용도·규모·층별 조건 미충족" };
+        },
+        extra: "부분 용도변경이라도 전 층 설치 대상 용도가 유입되면 기존 층 감지기·수신반 소급 여부를 확인"
+      },
+      {
+        id: "sprinkler",
+        name: "스프링클러설비",
+        hintScope: "예상: 전층 또는 해당 층",
+        check(s) {
+          const isChangeUse = s.workType === "change_use";
+          const changedFloors = getChangedFloors(s);
+          const isPartialChange = isChangeUse && changedFloors.length > 0 && changedFloors.length < s.floors.length;
+          const totalArea = s.totalArea ?? 0;
+          const above = s.aboveFloors ?? 0;
+
+          if (s.aboveFloors !== null && above >= 6) {
+            return {
+              status: "hit",
+              scope: isChangeUse ? "전 층 소급·연동 검토" : "전층 해당",
+              scopeType: isChangeUse ? "retro" : "all",
+              reason: `지상 ${above}층 (6층 이상 기준 충족 — ${isChangeUse ? "전 층 소급 검토 대상" : "전 층 설치 대상"})`
+            };
+          }
+
+          if (s.precisionMode && isChangeUse && changedFloors.length > 0) {
+            const groups = groupChangedFloorsBySubUsage(s);
+
+            const nursingGroups = groups.filter(g => g.subUsage === "med_nursing");
+            if (nursingGroups.length > 0) {
+              const matchedFloors = nursingGroups.flatMap(g => g.floors);
+              const { scope, scopeType } = formatMatchedScope(matchedFloors, isPartialChange, "전층 해당");
+              const gFloors = matchedFloors.map(f => f.label).join(", ");
+              return {
+                status: "hit",
+                scope,
+                scopeType,
+                reason: `[정밀] ${gFloors} 요양병원·정신병원 — 스프링클러 설치 검토 대상`
+              };
+            }
+
+            const elderLive300Groups = groups.filter(g => {
+              const eff = getEffectiveUsageArea(s, g.usage, g.areaSum).effectiveArea;
+              return g.subUsage === "elder_live" && eff >= 300;
+            });
+            if (elderLive300Groups.length > 0) {
+              const matchedFloors = elderLive300Groups.flatMap(g => g.floors);
+              const { scope, scopeType } = formatMatchedScope(matchedFloors, isPartialChange, "전층 해당");
+              const gFloors = matchedFloors.map(f => f.label).join(", ");
+              return {
+                status: "hit",
+                scope,
+                scopeType,
+                reason: `[정밀 · 동일 용도 자동 합산] ${gFloors} 생활·입소형 노유자시설 300㎡ 이상 기준 충족`
+              };
+            }
+
+            const danran600Groups = groups.filter(g => {
+              const eff = getEffectiveUsageArea(s, g.usage, g.areaSum).effectiveArea;
+              return g.subUsage === "etc_amuse_danran_over150" && eff >= 600;
+            });
+            if (danran600Groups.length > 0) {
+              const matchedFloors = danran600Groups.flatMap(g => g.floors);
+              const { scope, scopeType } = formatMatchedScope(matchedFloors, isPartialChange, "전층 해당");
+              const gFloors = matchedFloors.map(f => f.label).join(", ");
+              return {
+                status: "hit",
+                scope,
+                scopeType,
+                reason: `[정밀 · 동일 용도 자동 합산] ${gFloors} 위락시설(단란주점 150㎡ 이상) 600㎡ 이상 기준 충족`
+              };
+            }
+
+            const nl1000Groups = groups.filter(g => {
+              const eff = getEffectiveUsageArea(s, g.usage, g.areaSum).effectiveArea;
+              return g.usage === "근린생활시설" && (s.detailFlags.nl_over_1000_mix || eff >= 1000);
+            });
+            if (nl1000Groups.length > 0) {
+              const matchedFloors = nl1000Groups.flatMap(g => g.floors);
+              const gFloors = matchedFloors.map(f => f.label).join(", ");
+              return {
+                status: "hit",
+                scope: isChangeUse ? "전 층 소급·연동 검토" : "전층 해당",
+                scopeType: isChangeUse ? "retro" : "all",
+                reason: `[정밀 · 동일 용도 자동 합산] ${gFloors} 근린생활시설 1,000㎡ 이상 기준 충족`
+              };
+            }
+          } else if (s.precisionMode && s.usage && s.totalArea !== null) {
+            const subId = s.subUsage || getDefaultSubUsage(s.usage);
+            if (subId === "med_nursing") {
+              return {
+                status: "hit",
+                scope: "전층 해당",
+                scopeType: "all",
+                reason: `[정밀] 요양병원·정신병원 — 전 층 스프링클러 설치 검토 대상`
+              };
+            }
+            if (subId === "elder_live" && totalArea >= 300) {
+              return {
+                status: "hit",
+                scope: "전층 해당",
+                scopeType: "all",
+                reason: `[정밀] 생활·입소형 노유자시설 연면적 ${totalArea.toLocaleString()}㎡ (300㎡ 이상 기준 충족)`
+              };
+            }
+            if (subId === "etc_amuse_danran_over150" && totalArea >= 600) {
+              return {
+                status: "hit",
+                scope: "전층 해당",
+                scopeType: "all",
+                reason: `[정밀] 위락시설(단란주점 150㎡ 이상) 연면적 ${totalArea.toLocaleString()}㎡ (600㎡ 이상 기준 충족)`
+              };
+            }
+            if ((s.usage === "근린생활시설" && s.detailFlags.nl_over_1000_mix) || (s.usage === "근린생활시설" && totalArea >= 1000)) {
+              return {
+                status: "hit",
+                scope: isChangeUse ? "전 층 소급·연동 검토" : "전층 해당",
+                scopeType: isChangeUse ? "retro" : "all",
+                reason: `[정밀] 근린생활시설 용도 바닥면적 합계 1,000㎡ 이상 기준 충족`
+              };
+            }
+            if (subId === "biz_retail" && totalArea >= 5000) {
+              return {
+                status: "hit",
+                scope: isChangeUse ? "전 층 소급·연동 검토" : "전층 해당",
+                scopeType: isChangeUse ? "retro" : "all",
+                reason: `[정밀] 판매·운수시설 연면적 ${totalArea.toLocaleString()}㎡ (5,000㎡ 이상 기준 충족)`
+              };
+            }
+            if (subId === "fac_warehouse" && s.detailFlags.fac_special_combust && totalArea >= 1500) {
+              return {
+                status: "hit",
+                scope: isChangeUse ? "전 층 소급·연동 검토" : "전층 해당",
+                scopeType: isChangeUse ? "retro" : "all",
+                reason: `[정밀] 물류·특수가연물 창고시설 연면적 ${totalArea.toLocaleString()}㎡ 기준 충족`
+              };
+            }
+          }
+
+          if (!s.usage && changedFloors.length === 0) {
+            return { status: "check", reason: "주용도 선택 후 용도별·층별·규모 기준 판별" };
+          }
+
+          const activeUsages = isChangeUse && changedFloors.length > 0
+            ? Array.from(new Set(changedFloors.map(f => f.nextUsage)))
+            : [s.usage];
+
+          const special600 = activeUsages.some(u => ["숙박시설", "노유자시설", "의료시설"].includes(u));
+          const midGroup = activeUsages.some(u => ["근린생활시설", "업무·판매·문화", "공장·창고"].includes(u));
+
+          if (s.totalArea !== null && special600 && totalArea >= 600) {
+            const matchedFloors = isPartialChange
+              ? changedFloors.filter(f => ["숙박시설", "노유자시설", "의료시설"].includes(f.nextUsage))
+              : [];
+            const { scope, scopeType } = isPartialChange
+              ? formatMatchedScope(matchedFloors, true, "해당 층")
+              : { scope: "전층 해당", scopeType: "all" };
+            return {
+              status: "hit",
+              scope,
+              scopeType,
+              reason: `${activeUsages.join(", ")} 및 연면적 ${totalArea.toLocaleString()}㎡ (600㎡ 이상 기준 충족)`
+            };
+          }
+
+          const floorPool = isPartialChange ? changedFloors : s.floors;
+          const hit1000Floor = floorPool.find(
+            f => f.area !== null && (f.isBasement || (!f.isBasement && f.windowless) || f.floorNum >= 4) && f.area >= 1000
+          );
+          if (hit1000Floor) {
+            return {
+              status: "hit",
+              scope: isPartialChange ? `변경 층 한정 (${hit1000Floor.label})` : "해당 층(지하·무창·4층 이상)",
+              scopeType: "partial",
+              reason: `${hit1000Floor.label} 바닥면적 ${hit1000Floor.area.toLocaleString()}㎡ (지하·지상무창·4층 이상 1,000㎡ 이상 — 해당 층 설치 대상)`
+            };
+          }
+
+          if (s.totalArea === null) {
+            return { status: "check", reason: "연면적·층수·층별 바닥면적 입력 대기 중" };
+          }
+          if (midGroup && totalArea >= 600) {
+            return { status: "check", reason: `${activeUsages.join(", ")} (연면적 ${totalArea.toLocaleString()}㎡) — 세부 용도(600㎡/1,000㎡ 등) 및 층별 조건 확인 필요` };
+          }
+          if (activeUsages.includes("업무·판매·문화") && s.occupants !== null && s.occupants >= 100) {
+            return { status: "check", reason: `수용인원 ${s.occupants.toLocaleString()}명 — 판매·운수·문화집회 등 수용인원 기준 해당 여부 확인` };
+          }
+          return { status: "off", reason: "현재 입력된 용도·층수·면적 기준 미충족" };
+        },
+        extra: "용도변경 시 변경 층만 해당되는지, 동일 용도 합산·전 층 기준으로 소급 검토가 필요한지 확인"
+      },
+      {
+        id: "simple_sprinkler",
+        name: "간이스프링클러설비",
+        hintScope: "예상: 해당 영업장·층",
+        check(s) {
+          const isChangeUse = s.workType === "change_use";
+          const changedFloors = getChangedFloors(s);
+          const isPartialChange = isChangeUse && changedFloors.length > 0 && changedFloors.length < s.floors.length;
+
+          if (s.precisionMode && isChangeUse && changedFloors.length > 0) {
+            const groups = groupChangedFloorsBySubUsage(s);
+
+            const gosiwonGroups = groups.filter(g => isGosiwonSub(g.subUsage));
+            if (gosiwonGroups.length > 0) {
+              const matchedFloors = gosiwonGroups.flatMap(g => g.floors);
+              const { scope, scopeType } = formatMatchedScope(matchedFloors, isPartialChange);
+              const gFloors = matchedFloors.map(f => f.label).join(", ");
+              return {
+                status: "hit",
+                scope,
+                scopeType,
+                reason: `[정밀] ${gFloors} (해당 층 합계 ${sumFloorAreas(matchedFloors).toLocaleString()}㎡) 고시원·다중생활시설 — 간이스프링클러 설치 검토 대상`
+              };
+            }
+
+            const danranGroups = groups.filter(g => isDanranSub(g.subUsage));
+            if (danranGroups.length > 0) {
+              const matchedFloors = danranGroups.flatMap(g => g.floors);
+              const gFloors = matchedFloors.map(f => f.label).join(", ");
+              const hasBasementOrWindowless = s.floors.some(f => f.isBasement || (!f.isBasement && f.windowless));
+              if (hasBasementOrWindowless) {
+                const { scope, scopeType } = formatMatchedScope(matchedFloors, isPartialChange, "해당 영업장·층");
+                return {
+                  status: "hit",
+                  scope,
+                  scopeType,
+                  reason: `[정밀] ${gFloors} (해당 층 합계 ${sumFloorAreas(matchedFloors).toLocaleString()}㎡) 단란주점 계열 + 지하층/무창층 존재 — 간이스프링클러 검토 대상`
+                };
+              }
+              return {
+                status: "check",
+                reason: `[정밀] ${gFloors} 단란주점 계열 — 지하·무창층 여부 및 영업장 면적 확인 필요`
+              };
+            }
+
+            const elderDayGroups = groups.filter(g => {
+              const eff = getEffectiveUsageArea(s, g.usage, g.areaSum).effectiveArea;
+              return g.subUsage === "elder_day" && eff >= 300 && eff < 600;
+            });
+            if (elderDayGroups.length > 0) {
+              const matchedFloors = elderDayGroups.flatMap(g => g.floors);
+              const { scope, scopeType } = formatMatchedScope(matchedFloors, isPartialChange, "해당 층");
+              const gFloors = matchedFloors.map(f => f.label).join(", ");
+              const firstEff = getEffectiveUsageArea(s, elderDayGroups[0].usage, elderDayGroups[0].areaSum);
+              const effNote = firstEff.combinedWithUnchanged
+                ? ` (기존 미변경 층 ${firstEff.unchangedFloorNames} 포함 동일 용도 합계 ${firstEff.effectiveArea.toLocaleString()}㎡)`
+                : ` (해당 층 합계 ${sumFloorAreas(matchedFloors).toLocaleString()}㎡)`;
+              return {
+                status: "hit",
+                scope,
+                scopeType,
+                reason: `[정밀 · 동일 용도 자동 합산] ${gFloors} 이용형 노유자시설${effNote} — 300㎡ 이상 600㎡ 미만 구간`
+              };
+            }
+          }
+
+          if (!s.usage && changedFloors.length === 0) {
+            return { status: "check", reason: "주용도 및 연면적·다중이용업소 여부 확인 필요" };
+          }
+
+          const floorPool = isChangeUse && changedFloors.length > 0 ? changedFloors : s.floors;
+          const targetUsages = isChangeUse && changedFloors.length > 0
+            ? changedFloors.map(f => f.nextUsage)
+            : (s.usage ? [s.usage] : []);
+
+          const targetSubs = isChangeUse && changedFloors.length > 0
+            ? changedFloors.map(f => f.nextSubUsage || getDefaultSubUsage(f.nextUsage))
+            : (s.usage ? [s.subUsage || getDefaultSubUsage(s.usage)] : []);
+
+          const area = s.totalArea ?? 0;
+          const targetGroupList = ["근린생활시설", "숙박시설", "노유자시설", "의료시설"];
+          const hasTargetGroup = targetUsages.some(u => targetGroupList.includes(u));
+
+          if (s.precisionMode) {
+            if (targetSubs.some(sub => isGosiwonSub(sub))) {
+              const matchedFloors = isChangeUse && changedFloors.length > 0
+                ? changedFloors.filter(f => isGosiwonSub(f.nextSubUsage || getDefaultSubUsage(f.nextUsage)))
+                : [];
+              const { scope, scopeType } = formatMatchedScope(matchedFloors, isPartialChange);
+              const matchedText = matchedFloors.length > 0
+                ? `${matchedFloors.map(f => f.label).join(", ")} (합계 ${sumFloorAreas(matchedFloors).toLocaleString()}㎡)`
+                : "해당 용도";
+              return {
+                status: "hit",
+                scope,
+                scopeType,
+                reason: `[정밀] ${matchedText} 고시원·다중생활시설 포함 — 간이스프링클러설비 검토 대상`
+              };
+            }
+
+            if (targetSubs.some(sub => isDanranSub(sub))) {
+              const matchedFloors = isChangeUse && changedFloors.length > 0
+                ? changedFloors.filter(f => isDanranSub(f.nextSubUsage || getDefaultSubUsage(f.nextUsage)))
+                : [];
+              const hasBasementOrWindowless = s.floors.some(f => f.isBasement || (!f.isBasement && f.windowless));
+              const matchedText = matchedFloors.length > 0
+                ? `${matchedFloors.map(f => f.label).join(", ")} (합계 ${sumFloorAreas(matchedFloors).toLocaleString()}㎡)`
+                : "해당 용도";
+              if (hasBasementOrWindowless) {
+                const { scope, scopeType } = formatMatchedScope(matchedFloors, isPartialChange, "해당 영업장·층");
+                return {
+                  status: "hit",
+                  scope,
+                  scopeType,
+                  reason: `[정밀] ${matchedText} 단란주점 계열 + 지하층/무창층 존재 — 간이스프링클러 검토 대상`
+                };
+              }
+              return {
+                status: "check",
+                reason: `[정밀] ${matchedText} 단란주점 계열 — 지하·무창층 여부 및 영업장 면적 확인 필요`
+              };
+            }
+
+            if (targetSubs.some(sub => sub === "med_clinic") && s.detailFlags.med_inpatient) {
+              const matchedFloors = isChangeUse && changedFloors.length > 0
+                ? changedFloors.filter(f => (f.nextSubUsage || getDefaultSubUsage(f.nextUsage)) === "med_clinic")
+                : [];
+              const { scope, scopeType } = formatMatchedScope(matchedFloors, isPartialChange, "해당 의원·층");
+              const matchedText = matchedFloors.length > 0
+                ? `${matchedFloors.map(f => f.label).join(", ")} (합계 ${sumFloorAreas(matchedFloors).toLocaleString()}㎡)`
+                : "해당 의원·층";
+              return {
+                status: "hit",
+                scope,
+                scopeType,
+                reason: `[정밀] ${matchedText} 입원실 보유 의원·치과·한의원 — 간이스프링클러 설치 검토 대상`
+              };
+            }
+
+            if (targetSubs.some(sub => sub === "elder_day") && s.totalArea !== null && area >= 300 && area < 600) {
+              const matchedFloors = isChangeUse && changedFloors.length > 0
+                ? changedFloors.filter(f => (f.nextSubUsage || getDefaultSubUsage(f.nextUsage)) === "elder_day")
+                : [];
+              const { scope, scopeType } = formatMatchedScope(matchedFloors, isPartialChange, "전층 해당");
+              return {
+                status: "hit",
+                scope,
+                scopeType,
+                reason: `[정밀] 이용형 노유자시설 포함 및 연면적 ${area.toLocaleString()}㎡ (300㎡ 이상 600㎡ 미만 구간)`
+              };
+            }
+
+            if (targetSubs.some(sub => sub === "apt_row")) {
+              return {
+                status: "check",
+                reason: "[정밀] 연립·다세대주택 포함 — 층수·세대 면적에 따른 주택전용 간이스프링클러 해당 여부 확인"
+              };
+            }
+          }
+
+          if (s.hasMultiUse) {
+            const { scope, scopeType } = formatMatchedScope(isChangeUse && changedFloors.length > 0 ? changedFloors : [], isPartialChange, "해당 영업장·층");
+            return {
+              status: "hit",
+              scope,
+              scopeType,
+              reason: `다중이용업소 포함 체크됨 — ${isPartialChange ? `${getChangedFloorNames(s)} 영업장` : "해당 영업장"} 기준 설치 검토 대상`
+            };
+          }
+
+          if (targetUsages.some(u => u === "공동주택")) {
+            return { status: "check", reason: "공동주택(연립·다세대 등) 포함 — 주택전용 간이스프링클러 해당 여부 확인 필요" };
+          }
+
+          if (s.totalArea !== null && hasTargetGroup && area >= 300 && area < 1000) {
+            const matchedFloors = isChangeUse && changedFloors.length > 0
+              ? changedFloors.filter(f => targetGroupList.includes(f.nextUsage))
+              : floorPool.filter(f => f.area !== null);
+            const { scope, scopeType } = formatMatchedScope(matchedFloors, isPartialChange, "해당 층·영업장");
+            const matchedUsages = Array.from(new Set(targetUsages.filter(u => targetGroupList.includes(u)))).join(", ");
+            return {
+              status: "check",
+              scope,
+              scopeType,
+              reason: `${matchedUsages} 포함 및 연면적 ${area.toLocaleString()}㎡ — 간이스프링클러·스프링클러 세부 구간 대조 필요`
+            };
+          }
+
+          if (s.totalArea === null) {
+            return { status: "check", reason: "연면적 및 다중이용업소 여부 입력 대기 중" };
+          }
+          return { status: "off", reason: "현재 입력 조건에서 간이스프링클러 검토 문턱 미해당" };
+        },
+        extra: "상수도 직결 가능 여부, 펌프·수원 확보 및 스프링클러 대상 편입 여부 확인"
+      },
+      {
+        id: "smoke_control",
+        name: "제연설비 (특별피난계단 부속실·거실제연)",
+        hintScope: "예상: 해당 층·계단실",
+        check(s) {
+          const isChangeUse = s.workType === "change_use";
+          const changedFloors = getChangedFloors(s);
+          const isPartialChange = isChangeUse && changedFloors.length > 0 && changedFloors.length < s.floors.length;
+
+          if (!s.usage) return { status: "check", reason: "층수·층별 바닥면적 입력 후 특별피난계단/거실제연 판별" };
+          const above = s.aboveFloors ?? 0;
+          const below = s.belowFloors ?? 0;
+          const floorPool = isPartialChange ? changedFloors : s.floors;
+
+          const matchedSmokeFloors = floorPool.filter(
+            f => f.area !== null && (f.isBasement || (!f.isBasement && f.windowless)) && f.area >= 1000
+          );
+
+          if (matchedSmokeFloors.length > 0) {
+            const { scope, scopeType } = formatMatchedScope(matchedSmokeFloors, isPartialChange, "해당 층·제연구획");
+            const sFloors = matchedSmokeFloors.map(f => f.label).join(", ");
+            return {
+              status: "hit",
+              scope,
+              scopeType,
+              reason: `바닥면적 1,000㎡ 이상 지하층 또는 지상 무창층(${sFloors}) 존재 — 거실제연설비 검토 대상`
+            };
+          }
+          if ((s.aboveFloors !== null && above >= 11) || (s.belowFloors !== null && below >= 3)) {
+            return {
+              status: "check",
+              reason: "지상 11층 이상 또는 지하 3층 이상 — 특별피난계단 부속실·배연실 및 층별 제연 대상 여부 확인"
+            };
+          }
+          if (s.totalArea !== null && s.totalArea >= 3000) {
+            return {
+              status: "check",
+              reason: "연면적 3,000㎡ 이상 — 지하층·무창층 구획 및 거실제연/특별피난계단 적용 여부 확인"
+            };
+          }
+          if (s.totalArea === null && s.aboveFloors === null && s.belowFloors === null) {
+            return { status: "check", reason: "층수 및 층별 바닥면적 입력 대기 중" };
+          }
+          return { status: "off", reason: "현재 입력된 층수·면적 기준에서 제연설비 문턱 미해당" };
+        },
+        extra: "특별피난계단 부속실·배연실 제연방식 및 거실제연 구획 면적 확인"
+      },
+      {
+        id: "emergency_alarm",
+        name: "비상경보설비",
+        hintScope: "예상: 해당 시 전층 해당",
+        check(s) {
+          const isChangeUse = s.workType === "change_use";
+          if (!s.usage) return { status: "check", reason: "연면적·수용인원 입력 시 기준 확인 가능" };
+          if (s.totalArea !== null && s.totalArea >= 400) {
+            return {
+              status: "hit",
+              scope: isChangeUse ? "전 층 소급·연동 검토" : "전층 해당",
+              scopeType: isChangeUse ? "retro" : "all",
+              reason: `연면적 ${s.totalArea.toLocaleString()}㎡ (400㎡ 이상 기준 충족 — ${isChangeUse ? "전 층 경보 연동 검토" : "전 층 경보 설비 대상"})`
+            };
+          }
+          if (s.occupants !== null && s.occupants >= 20) {
+            return {
+              status: "hit",
+              scope: isChangeUse ? "전 층 소급·연동 검토" : "전층 해당",
+              scopeType: isChangeUse ? "retro" : "all",
+              reason: `수용인원 ${s.occupants.toLocaleString()}명 (20명 이상 기준 충족 — ${isChangeUse ? "전 층 경보 연동 검토" : "전 층 경보 설비 대상"})`
+            };
+          }
+          if (s.totalArea === null && s.occupants === null) {
+            return { status: "check", reason: "연면적(400㎡) 또는 수용인원(20명) 입력 대기 중" };
+          }
+          return { status: "off", reason: "연면적 400㎡ 미만 및 수용인원 20명 미만" };
+        },
+        extra: "제외 대상 여부 및 자동화재탐지·비상방송설비 대체/중복 확인"
+      },
+      {
+        id: "emergency_broadcast",
+        name: "비상방송설비",
+        hintScope: "예상: 해당 시 전층 해당",
+        check(s) {
+          const isChangeUse = s.workType === "change_use";
+          if (!s.usage) return { status: "check", reason: "연면적·층수·수용인원 입력 후 기준 확인" };
+          if (
+            (s.totalArea !== null && s.totalArea >= 3500) ||
+            (s.aboveFloors !== null && s.aboveFloors >= 11) ||
+            (s.belowFloors !== null && s.belowFloors >= 3)
+          ) {
+            return {
+              status: "hit",
+              scope: isChangeUse ? "전 층 소급·연동 검토" : "전층 해당",
+              scopeType: isChangeUse ? "retro" : "all",
+              reason: `연면적 3,500㎡ 이상 또는 지상 11층 이상·지하 3층 이상 충족 — ${isChangeUse ? "전 층 소급 검토 대상" : "전 층 설치 대상"}`
+            };
+          }
+          if ((s.occupants !== null && s.occupants >= 100) || (s.totalArea !== null && s.totalArea >= 2000)) {
+            return { status: "check", reason: "수용인원 및 층수·연면적 기준 확인 필요" };
+          }
+          if (s.totalArea === null) {
+            return { status: "check", reason: "연면적·층수 입력 대기 중" };
+          }
+          return { status: "off", reason: "연면적 3,500㎡ 미만 및 층수 기준 미충족" };
+        },
+        extra: "자동화재탐지설비 연동 및 제외 대상 여부 확인"
+      },
+      {
+        id: "water_spray",
+        name: "물분무등소화설비 (주차장·특수설비)",
+        hintScope: "예상: 해당 주차 구역",
+        check(s) {
+          if (!s.usage) return { status: "check", reason: "주차장 면적·특수설비 여부 확인 필요" };
+          if (s.parkingArea !== null && s.parkingArea >= 200) {
+            return {
+              status: "hit",
+              scope: "해당 주차 구역",
+              scopeType: "partial",
+              reason: `주차장 면적 ${s.parkingArea.toLocaleString()}㎡ (200㎡ 이상 — 주차장 부분 설치 대상, 스프링클러·전기차 충전구역 기준 병행 확인)`
+            };
+          }
+          if ((s.belowFloors ?? 0) >= 1 && (s.parkingArea ?? 0) > 0) {
+            return { status: "check", reason: "지하주차장 면적 200㎡ 미만 여부 및 스프링클러·전기차 충전구역 적용 여부 확인" };
+          }
+          if (s.parkingArea === null) {
+            return { status: "check", reason: "주차장 면적 입력 시 200㎡ 기준 판별 가능" };
+          }
+          return { status: "off", reason: "주차장 면적 200㎡ 미만" };
+        },
+        extra: "옥내·옥외 주차장 구분, 스프링클러 대체/병행 적용 및 전기차 충전구역 확인"
+      },
+      {
+        id: "emergency_light",
+        name: "유도등 및 비상조명등",
+        hintScope: "예상: 전층·피난경로",
+        check(s) {
+          const isChangeUse = s.workType === "change_use";
+          const changedFloors = getChangedFloors(s);
+          const isPartialChange = isChangeUse && changedFloors.length > 0 && changedFloors.length < s.floors.length;
+
+          if (!s.usage) return { status: "check", reason: "피난경로·지하/무창층·규모 기준 확인 필요" };
+          const hasBasementOrWindowless = s.floors.some(f => f.isBasement || (!f.isBasement && f.windowless));
+
+          if (isPartialChange) {
+            return {
+              status: "hit",
+              scope: `변경 층 한정 (${getChangedFloorNames(s)})`,
+              scopeType: "partial",
+              reason: `용도변경 층(${getChangedFloorNames(s)})의 구획·출입문·통로 변경에 따른 피난구·통로 유도등 및 비상조명등 검토`
+            };
+          }
+
+          if (
+            hasBasementOrWindowless ||
+            (s.totalArea !== null && s.totalArea >= 450) ||
+            (s.aboveFloors !== null && s.aboveFloors >= 2)
+          ) {
+            return {
+              status: "hit",
+              scope: isChangeUse ? "전 층 소급·연동 검토" : "전층·피난경로",
+              scopeType: isChangeUse ? "retro" : "itemized",
+              reason: "지하/지상무창층 또는 일정 규모 이상 건축물 — 피난구·통로 기준 배치 대상"
+            };
+          }
+          return { status: "check", reason: "피난경로·거실·복도·통로 기준에 따른 유도등/비상조명등 확인" };
+        },
+        extra: "지하·지상무창층 바닥면적 기준 및 피난구 유도등 위치 확인"
+      }
+    ];
+
+    let lastEvaluatedItems = [];
+
+    function hasValidFloorCount() {
+      const above = state.aboveFloors ?? 0;
+      const below = state.belowFloors ?? 0;
+      return above >= 1 || below >= 1;
+    }
+
+    function renderPrecisionSubPanel() {
+      const box = document.getElementById("precisionDetailBox");
+      const showBox = state.precisionMode && Boolean(state.usage);
+      box.classList.toggle("hidden", !showBox);
+
+      if (!showBox) return;
+
+      const isChangeUse = state.workType === "change_use";
+      const changedFloors = getChangedFloors(state);
+      const activeUsage = isChangeUse && changedFloors.length > 0 ? changedFloors[0].nextUsage : state.usage;
+      const activeSubId = isChangeUse && changedFloors.length > 0
+        ? (changedFloors[0].nextSubUsage || getDefaultSubUsage(activeUsage))
+        : (state.subUsage || getDefaultSubUsage(activeUsage));
+
+      const cfg = SUB_USAGE_CONFIG[activeUsage];
+      if (!cfg) return;
+
+      document.getElementById("detailBoxHeading").textContent =
+        isChangeUse && changedFloors.length > 0
+          ? `세부 용도 선택 (${changedFloors[0].label} · ${activeUsage} 기준 — 층별 세부 용도는 표에서 개별 지정 가능)`
+          : `${activeUsage} 세부 용도 선택`;
+
+      const subGroup = document.getElementById("subUsageGroup");
+      subGroup.innerHTML = cfg.options
+        .map((opt, idx) => {
+          const spanClass = cfg.options.length % 2 === 1 && idx === cfg.options.length - 1 ? "span-2" : "";
+          const activeClass = activeSubId === opt.id ? "active" : "";
+          return `
+            <button type="button" class="choice-btn pro-choice ${spanClass} ${activeClass}" data-subusage="${opt.id}">
+              ${opt.label}
+              <span class="choice-sub">${opt.sub}</span>
+            </button>
+          `;
+        })
+        .join("");
+
+      subGroup.querySelectorAll(".choice-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const nextSubId = btn.dataset.subusage;
+          if (isChangeUse && changedFloors.length > 0) {
+            changedFloors.forEach(f => {
+              if (f.nextUsage === activeUsage) {
+                f.nextSubUsage = nextSubId;
+              }
+            });
+          } else {
+            state.subUsage = nextSubId;
+          }
+          renderFloorTable();
+          renderPrecisionSubPanel();
+          renderResults();
+        });
+      });
+
+      const checksGroup = document.getElementById("detailChecksGroup");
+      if (!cfg.checks.length) {
+        checksGroup.classList.add("hidden");
+        checksGroup.innerHTML = "";
+      } else {
+        checksGroup.classList.remove("hidden");
+        checksGroup.innerHTML = cfg.checks
+          .map(chk => {
+            const checked = Boolean(state.detailFlags[chk.id]) ? "checked" : "";
+            return `
+              <label class="check-item" style="margin-bottom:4px;">
+                <input type="checkbox" data-flag="${chk.id}" ${checked} />
+                <span>${chk.label}</span>
+              </label>
+            `;
+          })
+          .join("");
+
+        checksGroup.querySelectorAll("input[type='checkbox']").forEach(input => {
+          input.addEventListener("change", e => {
+            state.detailFlags[e.target.dataset.flag] = e.target.checked;
+            renderResults();
+          });
+        });
+      }
+    }
+
+    function updateAreaComparison() {
+      const box = document.getElementById("areaCompareBox");
+      const mainEl = document.getElementById("areaCompareMain");
+      const badgeEl = document.getElementById("areaCompareBadge");
+      const subEl = document.getElementById("areaCompareSub");
+
+      const enteredFloors = state.floors.filter(f => f.area !== null);
+      const floorSum = enteredFloors.reduce((acc, f) => acc + f.area, 0);
+      const sumText = `${floorSum.toLocaleString()} ㎡`;
+      const totalText = state.totalArea !== null ? `${state.totalArea.toLocaleString()} ㎡` : "미입력";
+
+      mainEl.textContent = `층별 합계: ${sumText} / 연면적: ${totalText}`;
+      box.classList.remove("diff-warn", "diff-match");
+
+      if (state.totalArea === null || enteredFloors.length === 0) {
+        badgeEl.textContent = "입력 대기";
+        subEl.textContent = "각 층 바닥면적을 입력하면 연면적과 차이(층별 합계 - 연면적)를 계산합니다.";
+        return;
+      }
+
+      const diff = floorSum - state.totalArea;
+      const absDiff = Math.abs(diff).toLocaleString();
+
+      let changeNote = "";
+      if (state.workType === "change_use") {
+        const groups = groupChangedFloorsBySubUsage(state);
+        if (groups.length > 0) {
+          const groupSummary = groups
+            .map(g => {
+              const fNames = g.floors.map(f => f.label).join(",");
+              const subLbl = state.precisionMode ? `·${getSubUsageLabel(g.usage, g.subUsage)}` : "";
+              const eff = getEffectiveUsageArea(state, g.usage, g.areaSum);
+              const effText = eff.combinedWithUnchanged ? ` [동일 용도 합산 ${eff.effectiveArea.toLocaleString()}㎡]` : "";
+              return `${fNames}(${g.usage}${subLbl}) 변경 ${g.areaSum.toLocaleString()}㎡${effText}`;
+            })
+            .join(" / ");
+          changeNote = ` · 변경 그룹: ${groupSummary}`;
+        } else {
+          changeNote = " · 용도변경 대상 층 미체크(전 층 기준 검토)";
+        }
+      }
+
+      if (diff === 0) {
+        box.classList.add("diff-match");
+        badgeEl.textContent = "차이 없음 (0 ㎡)";
+        subEl.textContent = `입력한 ${enteredFloors.length}개 층 바닥면적 합계가 연면적과 일치합니다.${changeNote}`;
+      } else if (diff > 0) {
+        box.classList.add("diff-warn");
+        badgeEl.textContent = `+${absDiff} ㎡ 초과`;
+        subEl.textContent = `층별 합계가 연면적보다 ${absDiff} ㎡ 많습니다.${changeNote}`;
+      } else {
+        box.classList.add("diff-warn");
+        badgeEl.textContent = `-${absDiff} ㎡ 부족`;
+        subEl.textContent = `층별 합계가 연면적보다 ${absDiff} ㎡ 적습니다.${changeNote}`;
+      }
+    }
+
+    function syncStepVisibility() {
+      document.getElementById("stepUsage").classList.toggle("hidden", state.stepReached < 1);
+      document.getElementById("stepScale").classList.toggle("hidden", state.stepReached < 2);
+
+      const isChangeUse = state.workType === "change_use";
+      document.getElementById("step2Title").innerHTML = isChangeUse
+        ? `<span class="badge-step">2단계</span> 기존 건물 주용도`
+        : `<span class="badge-step">2단계</span> 특정소방대상물 주용도`;
+
+      document.getElementById("floorTableLabel").textContent = isChangeUse
+        ? (state.precisionMode
+            ? "층별 바닥면적 · 용도변경 층 / 변경 후 주용도·세부 용도"
+            : "층별 바닥면적 · 용도변경 대상 층 / 변경 후 용도")
+        : "층별 바닥면적 (㎡) — 무창층은 지상층 중 개구부 부족 층만 체크(기본 해제)";
+
+      document.getElementById("changeUseFloorActions").classList.toggle("hidden", !isChangeUse);
+
+      const precisionToggle = document.getElementById("precisionToggle");
+      precisionToggle.checked = state.precisionMode;
+
+      const headerBadge = document.getElementById("headerModeBadge");
+      headerBadge.classList.toggle("active", state.precisionMode);
+      headerBadge.textContent = state.precisionMode ? "정밀 ON" : "간편 OFF";
+
+      const inlineBtn = document.getElementById("inlinePrecisionBtn");
+      inlineBtn.classList.toggle("active", state.precisionMode);
+      inlineBtn.textContent = state.precisionMode ? "정밀 모드 ON (끄기)" : "정밀 모드 켜기";
+
+      const resultPill = document.getElementById("resultModePill");
+      resultPill.classList.toggle("pro", state.precisionMode);
+      resultPill.textContent = state.precisionMode ? "정밀 모드 (세부 용도·동일 용도 자동 합산)" : "간편 모드 (대분류·동일 용도 자동 합산)";
+
+      renderPrecisionSubPanel();
+
+      const hasAreaInput = state.totalArea !== null;
+      document.getElementById("floorCountRow").classList.toggle("hidden", !hasAreaInput);
+
+      const showFloorTable = hasAreaInput && hasValidFloorCount();
+      document.getElementById("floorDetailSection").classList.toggle("hidden", !showFloorTable);
+
+      document.getElementById("stepExtra").classList.toggle("hidden", !state.step4Open);
+
+      document.getElementById("wrapPartitionedExtend").classList.toggle("hidden", state.workType !== "extend");
+      document.getElementById("wrapLowerRiskChange").classList.toggle("hidden", state.workType !== "change_use");
+
+      const hasStarted = state.stepReached >= 1 && Boolean(state.workType);
+      document.getElementById("emptyResult").classList.toggle("hidden", hasStarted);
+      document.getElementById("resultContent").classList.toggle("hidden", !hasStarted);
+      document.getElementById("resultActions").classList.toggle("hidden", !hasStarted);
+
+      document.getElementById("cardViewSection").classList.toggle("hidden", state.tableViewOpen);
+      document.getElementById("tableViewSection").classList.toggle("hidden", !state.tableViewOpen);
+
+      const toggleBtn = document.getElementById("toggleTableBtn");
+      toggleBtn.classList.toggle("active", state.tableViewOpen);
+      toggleBtn.textContent = state.tableViewOpen ? "카드 보기" : "결과 표 보기";
+
+      document.querySelectorAll("#tableFilterGroup .filter-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.filter === state.tableFilter);
+      });
+
+      updateAreaComparison();
+    }
+
+    function rebuildFloors() {
+      const above = Math.max(0, state.aboveFloors ?? 0);
+      const below = Math.max(0, state.belowFloors ?? 0);
+
+      if (above === 0 && below === 0) {
+        state.floors = [];
+        return;
+      }
+
+      const prevMap = new Map(state.floors.map(f => [f.label, f]));
+      const next = [];
+      const fallbackNextUsage = state.usage || "근린생활시설";
+
+      for (let b = below; b >= 1; b--) {
+        const label = `지하 ${b}층`;
+        const prev = prevMap.get(label);
+        const nextU = prev ? prev.nextUsage : fallbackNextUsage;
+        next.push({
+          label,
+          floorNum: -b,
+          isBasement: true,
+          area: prev ? prev.area : null,
+          windowless: false,
+          changeTarget: prev ? Boolean(prev.changeTarget) : false,
+          nextUsage: nextU,
+          nextSubUsage: (prev && prev.nextSubUsage) ? prev.nextSubUsage : getDefaultSubUsage(nextU)
+        });
+      }
+
+      for (let a = 1; a <= above; a++) {
+        const label = `${a}층`;
+        const prev = prevMap.get(label);
+        const nextU = prev ? prev.nextUsage : fallbackNextUsage;
+        next.push({
+          label,
+          floorNum: a,
+          isBasement: false,
+          area: prev ? prev.area : null,
+          windowless: prev ? Boolean(prev.windowless) : false,
+          changeTarget: prev ? Boolean(prev.changeTarget) : false,
+          nextUsage: nextU,
+          nextSubUsage: (prev && prev.nextSubUsage) ? prev.nextSubUsage : getDefaultSubUsage(nextU)
+        });
+      }
+
+      state.floors = next;
+    }
+
+    function renderFloorTable() {
+      const thead = document.getElementById("floorTableHead");
+      const tbody = document.getElementById("floorTableBody");
+      const isChangeUse = state.workType === "change_use";
+
+      if (isChangeUse) {
+        thead.innerHTML = `
+          <tr>
+            <th>층</th>
+            <th>바닥면적(㎡)</th>
+            <th>변경</th>
+            <th>변경 후 용도${state.precisionMode ? " / 세부 용도" : ""}</th>
+          </tr>
+        `;
+      } else {
+        thead.innerHTML = `
+          <tr>
+            <th>층</th>
+            <th>바닥면적 (㎡)</th>
+            <th>무창층(지상)</th>
+          </tr>
+        `;
+      }
+
+      tbody.innerHTML = "";
+      state.floors.forEach((f, idx) => {
+        const tr = document.createElement("tr");
+        if (isChangeUse && f.changeTarget) {
+          tr.classList.add("changed-floor-row");
+        }
+
+        const areaVal = f.area === null ? "" : f.area;
+
+        if (isChangeUse) {
+          const activeNextUsage = f.nextUsage || state.usage || "근린생활시설";
+          const activeNextSub = f.nextSubUsage || getDefaultSubUsage(activeNextUsage);
+
+          const optionsHtml = USAGE_LIST
+            .map(u => `<option value="${u}" ${activeNextUsage === u ? "selected" : ""}>${u}</option>`)
+            .join("");
+
+          let subSelectHtml = "";
+          if (state.precisionMode && f.changeTarget) {
+            const subCfg = SUB_USAGE_CONFIG[activeNextUsage];
+            if (subCfg && subCfg.options.length) {
+              const subOptsHtml = subCfg.options
+                .map(o => `<option value="${o.id}" ${activeNextSub === o.id ? "selected" : ""}>${o.label}</option>`)
+                .join("");
+              subSelectHtml = `
+                <select data-idx="${idx}" class="floor-next-subusage-select sub-usage-inline-select" title="${f.label} 세부 용도">
+                  ${subOptsHtml}
+                </select>
+              `;
+            }
+          }
+
+          tr.innerHTML = `
+            <td><strong>${f.label}</strong>${f.isBasement ? `<span class="sub-tag"> (지하)</span>` : ""}</td>
+            <td><input type="number" min="0" step="10" value="${areaVal}" placeholder="면적" data-idx="${idx}" class="floor-area-input" /></td>
+            <td style="text-align:center;"><input type="checkbox" ${f.changeTarget ? "checked" : ""} data-idx="${idx}" class="floor-change-input" /></td>
+            <td>
+              <select data-idx="${idx}" class="floor-next-usage-select" ${f.changeTarget ? "" : "disabled"}>${optionsHtml}</select>
+              ${subSelectHtml}
+            </td>
+          `;
+        } else {
+          const windowlessCell = f.isBasement
+            ? `<span class="sub-tag">지하층</span>`
+            : `<input type="checkbox" ${f.windowless ? "checked" : ""} data-idx="${idx}" class="floor-win-input" />`;
+
+          tr.innerHTML = `
+            <td><strong>${f.label}</strong></td>
+            <td><input type="number" min="0" step="10" value="${areaVal}" placeholder="면적 입력" data-idx="${idx}" class="floor-area-input" /></td>
+            <td style="text-align:center;">${windowlessCell}</td>
+          `;
+        }
+
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll(".floor-area-input").forEach(input => {
+        input.addEventListener("input", e => {
+          const idx = Number(e.target.dataset.idx);
+          const raw = e.target.value.trim();
+          state.floors[idx].area = raw === "" ? null : Math.max(0, Number(raw) || 0);
+          renderResults();
+        });
+      });
+
+      tbody.querySelectorAll(".floor-win-input").forEach(chk => {
+        chk.addEventListener("change", e => {
+          const idx = Number(e.target.dataset.idx);
+          state.floors[idx].windowless = e.target.checked;
+          renderResults();
+        });
+      });
+
+      tbody.querySelectorAll(".floor-change-input").forEach(chk => {
+        chk.addEventListener("change", e => {
+          const idx = Number(e.target.dataset.idx);
+          state.floors[idx].changeTarget = e.target.checked;
+          if (e.target.checked) {
+            if (!state.floors[idx].nextUsage) {
+              state.floors[idx].nextUsage = state.usage || "근린생활시설";
+            }
+            if (!state.floors[idx].nextSubUsage) {
+              state.floors[idx].nextSubUsage = getDefaultSubUsage(state.floors[idx].nextUsage);
+            }
+          }
+          renderFloorTable();
+          renderResults();
+        });
+      });
+
+      tbody.querySelectorAll(".floor-next-usage-select").forEach(sel => {
+        sel.addEventListener("change", e => {
+          const idx = Number(e.target.dataset.idx);
+          const nextU = e.target.value;
+          state.floors[idx].nextUsage = nextU;
+          state.floors[idx].nextSubUsage = getDefaultSubUsage(nextU);
+          renderFloorTable();
+          renderResults();
+        });
+      });
+
+      tbody.querySelectorAll(".floor-next-subusage-select").forEach(sel => {
+        sel.addEventListener("change", e => {
+          const idx = Number(e.target.dataset.idx);
+          state.floors[idx].nextSubUsage = e.target.value;
+          renderResults();
+        });
+      });
+
+      updateAreaComparison();
+    }
+
+    function renderMismatchBanner() {
+      const el = document.getElementById("mismatchBanner");
+      const items = getAreaMismatchItems(state);
+      if (!items.length) {
+        el.classList.add("hidden");
+        el.innerHTML = "";
+        return;
+      }
+
+      el.classList.remove("hidden");
+      el.innerHTML = items
+        .map(
+          item => `
+            <div class="mismatch-item">
+              <div>${item.html}</div>
+              <button
+                type="button"
+                class="btn-fix-usage"
+                data-fix-usage="${item.fixUsage}"
+                data-fix-subusage="${item.fixSubUsage}"
+                data-subgroup-key="${item.targetSubGroupKey || ""}"
+              >
+                ↻ ${item.buttonLabel}
+              </button>
+            </div>
+          `
+        )
+        .join("");
+
+      el.querySelectorAll(".btn-fix-usage").forEach(btn => {
+        btn.addEventListener("click", () => {
+          applySuggestedUsageFix(
+            btn.dataset.fixUsage,
+            btn.dataset.fixSubusage,
+            btn.dataset.subgroupKey || null
+          );
+        });
+      });
+    }
+
+    function renderScopeBanner() {
+      const el = document.getElementById("scopeBanner");
+      const areaText = state.totalArea !== null ? `<strong>${state.totalArea.toLocaleString()}㎡</strong>` : "<em>미입력</em>";
+
+      if (state.workType === "change_use") {
+        const oldUsageText = state.usage ? `<strong>${state.usage}</strong>` : "<em>미선택</em>";
+        const changedFloors = getChangedFloors(state);
+        if (changedFloors.length > 0) {
+          const groups = groupChangedFloorsBySubUsage(state);
+          const groupSummary = groups
+            .map(g => {
+              const fNames = g.floors.map(f => f.label).join(", ");
+              const subTxt = state.precisionMode ? getSubUsageLabel(g.usage, g.subUsage) : "";
+              const eff = getEffectiveUsageArea(state, g.usage, g.areaSum);
+              const sameTxt = eff.combinedWithUnchanged
+                ? ` [미변경 층 ${eff.unchangedFloorNames} ${eff.unchangedAreaSum.toLocaleString()}㎡ 자동 합산 → 총 ${eff.effectiveArea.toLocaleString()}㎡]`
+                : "";
+              return `${fNames} → <strong>${g.usage}${subTxt ? `(${subTxt})` : ""}</strong> (변경 ${g.areaSum.toLocaleString()}㎡)${sameTxt}`;
+            })
+            .join(" / ");
+
+          const changedArea = getChangedAreaSum(state);
+          const riskNote = state.lowerRiskChange
+            ? " · <strong>화재 위험 감소 특례 체크됨</strong>"
+            : "";
+
+          el.innerHTML = `
+            <strong>[용도변경 — 동일 용도 자동 합산 · 그룹별 검토]</strong> 기존 주용도 ${oldUsageText} → ${groupSummary} (변경 층 총합: <strong>${changedArea.toLocaleString()}㎡</strong>, 연면적: ${areaText})${riskNote}
+            <ul>
+              <li><strong>동일 용도 자동 합산:</strong> 기존 건물 주용도가 변경 후 용도와 같으면 미변경 층의 동일 용도 면적을 자동으로 더해 문턱을 판정합니다.</li>
+              <li><strong>범위 및 소급 구분:</strong> 해당 층만 해당되는지, 전 층 소급·연동 검토가 필요한지 설비별로 구분해 보여줍니다.</li>
+            </ul>
+          `;
+        } else {
+          const usageText = state.usage ? `<strong>${state.usage}</strong>` : "<em>미선택</em>";
+          el.innerHTML = `
+            <strong>[용도변경]</strong> 층별 변경 대상 층 미체크 시 건물 전체 기준(${usageText}, 연면적: ${areaText})으로 예비 검토합니다.
+            <ul>
+              <li>3단계 층별 표에서 <strong>용도변경되는 층만 체크</strong>하면 동일 용도 자동 합산과 세부 용도 그룹별 검토가 적용됩니다.</li>
+            </ul>
+          `;
+        }
+        return;
+      }
+
+      const subLabel = state.precisionMode ? getSubUsageLabel(state.usage, state.subUsage) : "";
+      const usageText = state.usage
+        ? `<strong>${state.usage}${subLabel ? ` (${subLabel})` : ""}</strong>`
+        : "<em>미선택</em>";
+
+      if (state.workType === "new_build") {
+        el.innerHTML = `
+          <strong>[신축 · 개축 · 재축]</strong> 현행 「소방시설법 시행령」 [별표 4] 기준을 기본 적용합니다. (용도: ${usageText}, 연면적: ${areaText})
+          <ul>
+            <li><strong>개축·재축인 경우:</strong> 종전 규모 범위 초과 여부 및 기존 소방시설의 철거·재설치 범위를 함께 확인하세요.</li>
+          </ul>
+        `;
+      } else if (state.workType === "extend") {
+        const partNote = state.partitionedExtend
+          ? "내화구조·방화셔터·60분+ 방화문 구획 체크됨 → 기존 부분 특례 적용 가능성 확인 필요"
+          : "구획 미체크 → 원칙적으로 기존 부분 포함 전체 규모 기준으로 검토 필요";
+        el.innerHTML = `
+          <strong>[증축]</strong> ${partNote} (용도: ${usageText}, 연면적: ${areaText})
+          <ul>
+            <li>증축 면적 합산 후 전체 규모가 설비 설치 기준 문턱을 넘는지 확인하세요. (시행령 제15조 기준)</li>
+          </ul>
+        `;
+      } else if (state.workType === "remodel") {
+        el.innerHTML = `
+          <strong>[대수선 · 리모델링]</strong> 주요구조부·방화구획·피난시설 변경에 따른 기존 설비 간섭 및 강화 기준 소급 여부를 검토합니다. (용도: ${usageText})
+          <ul>
+            <li>구획 변경으로 인한 감지기·헤드 사각지대 발생 및 방화셔터·피난구 유도등 연동 변경을 우선 확인하세요.</li>
+          </ul>
+        `;
+      } else if (state.workType === "relocate_temp") {
+        el.innerHTML = `
+          <strong>[이전 · 가설건축물]</strong> 건물 자체 스펙 외에 배치·이격 거리와 존치기간 조건을 우선 확인합니다. (용도: ${usageText})
+          <ul>
+            <li><strong>이전:</strong> 대지 내 인접 건축물과의 이격 거리(연소 우려 건축물 여부) 및 기존 설비 이설·연계 확인</li>
+            <li><strong>가설건축물:</strong> 존치기간·용도에 따른 소방시설 설치 특례 또는 임시 소방시설 적용 대상 여부 확인</li>
+          </ul>
+        `;
+      }
+    }
+
+    function renderResultTable() {
+      const tbody = document.getElementById("resultTableBody");
+      const labelMap = { hit: "검토 대상", check: "추가 확인", off: "미해당" };
+
+      const filtered = state.tableFilter === "actionable"
+        ? lastEvaluatedItems.filter(item => item.status === "hit" || item.status === "check")
+        : lastEvaluatedItems;
+
+      if (!filtered.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" style="text-align:center;color:var(--muted);padding:16px;">
+              현재 조건에서 검토 대상 또는 추가 확인 설비가 없습니다.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map(item => {
+          const scopeText = item.scope || (item.status === "check" && item.hintScope ? item.hintScope : "-");
+          return `
+            <tr class="row-${item.status}">
+              <td><strong>${labelMap[item.status]}</strong></td>
+              <td><strong>${item.name}</strong></td>
+              <td>${scopeText}</td>
+              <td>${item.reason}</td>
+              <td>${item.extra}</td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function renderResults() {
+      if (!state.workType) {
+        lastEvaluatedItems = [];
+        syncStepVisibility();
+        return;
+      }
+
+      renderScopeBanner();
+      renderMismatchBanner();
+      const hitList = [];
+      const checkList = [];
+      const offList = [];
+
+      EQUIPMENT_RULES.forEach(rule => {
+        const res = rule.check(state);
+        const item = {
+          name: rule.name,
+          reason: res.reason,
+          extra: rule.extra,
+          status: res.status,
+          scope: res.scope || null,
+          scopeType: res.scopeType || "all",
+          hintScope: rule.hintScope || null
+        };
+        if (res.status === "hit") hitList.push(item);
+        else if (res.status === "check") checkList.push(item);
+        else offList.push(item);
+      });
+
+      lastEvaluatedItems = [...hitList, ...checkList, ...offList];
+
+      document.getElementById("countHit").textContent = hitList.length;
+      document.getElementById("countCheck").textContent = checkList.length;
+      document.getElementById("countOff").textContent = offList.length;
+
+      const makeCard = item => {
+        const labelMap = { hit: "검토 대상", check: "추가 확인", off: "미해당" };
+        let scopeClass = "";
+        if (item.scopeType === "partial") scopeClass = "partial";
+        else if (item.scopeType === "retro") scopeClass = "retro";
+        else if (item.scopeType === "itemized") scopeClass = "itemized";
+
+        const scopeBadge = item.scope
+          ? `<span class="scope-pill ${scopeClass}">${item.scope}</span>`
+          : (item.status === "check" && item.hintScope
+              ? `<span class="scope-hint">${item.hintScope}</span>`
+              : "");
+
+        return `
+          <div class="eq-card ${item.status}">
+            <div class="eq-top">
+              <span class="eq-name">${item.name}</span>
+              <div class="tag-group">
+                ${scopeBadge}
+                <span class="tag ${item.status}">${labelMap[item.status]}</span>
+              </div>
+            </div>
+            <p class="eq-reason">${item.reason}</p>
+            <div class="eq-extra">체크 포인트: ${item.extra}</div>
+          </div>
+        `;
+      };
+
+      document.getElementById("listHit").innerHTML = hitList.length
+        ? hitList.map(makeCard).join("")
+        : `<p style="font-size:13px;color:var(--muted);">현재 입력 조건에서 즉시 충족된 설비가 없습니다.</p>`;
+
+      document.getElementById("listCheck").innerHTML = checkList.length
+        ? checkList.map(makeCard).join("")
+        : `<p style="font-size:13px;color:var(--muted);">추가 확인으로 분류된 설비가 없습니다.</p>`;
+
+      document.getElementById("listOff").innerHTML = offList.length
+        ? offList.map(makeCard).join("")
+        : `<p style="font-size:13px;color:var(--muted);">미해당 설비가 없습니다.</p>`;
+
+      renderResultTable();
+      syncStepVisibility();
+    }
+
+    function buildSummaryText() {
+      const modeLabel = state.precisionMode ? "정밀 모드" : "간편 모드";
+      const workLabel = WORK_TYPE_LABELS[state.workType] || "미선택";
+      const subLabel = state.precisionMode ? getSubUsageLabel(state.usage, state.subUsage) : "";
+      const usageLabel = state.usage ? `${state.usage}${subLabel ? ` (${subLabel})` : ""}` : "미선택";
+      const areaLabel = state.totalArea !== null ? `${state.totalArea.toLocaleString()}㎡` : "미입력";
+      const aboveLabel = state.aboveFloors !== null ? `지상 ${state.aboveFloors}층` : "미입력";
+      const belowLabel = state.belowFloors !== null ? `지하 ${state.belowFloors}층` : "미입력";
+
+      const lines = [
+        `[소방설비 예비 검토 요약 - ${modeLabel}]`,
+        `공사 종류: ${workLabel}`,
+        `주용도(기존 기준): ${usageLabel}`,
+        `연면적: ${areaLabel} | 층수: ${aboveLabel} / ${belowLabel}`
+      ];
+
+      if (state.workType === "change_use") {
+        const changedFloors = getChangedFloors(state);
+        if (changedFloors.length) {
+          const desc = changedFloors.map(f => {
+            const sLbl = state.precisionMode ? `/${getSubUsageLabel(f.nextUsage, f.nextSubUsage)}` : "";
+            return `${f.label}→${f.nextUsage}${sLbl}(${f.area ?? 0}㎡)`;
+          }).join(", ");
+          lines.push(`용도변경 층: ${desc}`);
+        }
+      }
+      lines.push("");
+
+      const groups = [
+        { title: "1. 검토 대상", status: "hit" },
+        { title: "2. 추가 확인 필요", status: "check" },
+        { title: "3. 현재 기준 미해당", status: "off" }
+      ];
+
+      groups.forEach(g => {
+        lines.push(g.title);
+        const rows = lastEvaluatedItems.filter(i => i.status === g.status);
+        if (!rows.length) {
+          lines.push("- 없음");
+        } else {
+          rows.forEach(r => {
+            const scopeStr = r.scope ? ` [${r.scope}]` : (r.status === "check" && r.hintScope ? ` (${r.hintScope})` : "");
+            lines.push(`- ${r.name}${scopeStr}: ${r.reason}`);
+          });
+        }
+        lines.push("");
+      });
+
+      return lines.join("\n").trim();
+    }
+
+    function escapeCsv(val) {
+      const s = String(val ?? "");
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+
+    function exportToCsv() {
+      if (!state.workType) return;
+      const modeLabel = state.precisionMode ? "정밀 모드" : "간편 모드";
+      const workLabel = WORK_TYPE_LABELS[state.workType] || "미선택";
+      const subLabel = state.precisionMode ? getSubUsageLabel(state.usage, state.subUsage) : "";
+      const usageLabel = state.usage ? `${state.usage}${subLabel ? ` (${subLabel})` : ""}` : "미선택";
+      const areaLabel = state.totalArea !== null ? `${state.totalArea} ㎡` : "미입력";
+      const aboveLabel = state.aboveFloors !== null ? `${state.aboveFloors} 층` : "미입력";
+      const belowLabel = state.belowFloors !== null ? `${state.belowFloors} 층` : "미입력";
+      const statusKr = { hit: "검토 대상", check: "추가 확인", off: "미해당" };
+
+      const rows = [
+        ["항목", "입력값"],
+        ["판별 모드", modeLabel],
+        ["공사 종류", workLabel],
+        ["주용도(기존 기준)", usageLabel],
+        ["연면적", areaLabel],
+        ["지상 층수", aboveLabel],
+        ["지하 층수", belowLabel],
+        [],
+        ["판별 구분", "소방설비명", "설치 범위", "판정 근거", "체크 포인트"]
+      ];
+
+      lastEvaluatedItems.forEach(item => {
+        const scopeText = item.scope || (item.status === "check" && item.hintScope ? item.hintScope : "-");
+        rows.push([statusKr[item.status], item.name, scopeText, item.reason, item.extra]);
+      });
+
+      const csvContent = "\uFEFF" + rows.map(r => r.map(escapeCsv).join(",")).join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const today = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `소방설비_검토결과_${today}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function escapeXml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function exportToExcel() {
+      if (!state.workType) return;
+
+      const modeLabel = state.precisionMode ? "정밀 모드" : "간편 모드";
+      const workLabel = WORK_TYPE_LABELS[state.workType] || "미선택";
+      const subLabel = state.precisionMode ? getSubUsageLabel(state.usage, state.subUsage) : "";
+      const usageLabel = state.usage ? `${state.usage}${subLabel ? ` (${subLabel})` : ""}` : "미선택";
+      const areaLabel = state.totalArea !== null ? `${state.totalArea} ㎡` : "미입력";
+      const aboveLabel = state.aboveFloors !== null ? `${state.aboveFloors} 층` : "미입력";
+      const belowLabel = state.belowFloors !== null ? `${state.belowFloors} 층` : "미입력";
+      const parkingLabel = state.parkingArea !== null ? `${state.parkingArea} ㎡` : "미입력";
+      const occLabel = state.occupants !== null ? `${state.occupants} 명` : "미입력";
+
+      const statusKr = { hit: "검토 대상", check: "추가 확인", off: "미해당" };
+
+      const overviewRows = [
+        ["판별 모드", modeLabel],
+        ["공사 종류", workLabel],
+        ["주용도(기존 기준)", usageLabel],
+        ["연면적", areaLabel],
+        ["지상 층수", aboveLabel],
+        ["지하 층수", belowLabel],
+        ["주차장 면적", parkingLabel],
+        ["수용인원", occLabel],
+        ["다중이용업소 포함 가능성", state.hasMultiUse ? "예" : "아니오"]
+      ];
+
+      const overviewXml = overviewRows
+        .map(([k, v]) => `<Row><Cell><Data ss:Type="String">${escapeXml(k)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(v)}</Data></Cell></Row>`)
+        .join("");
+
+      const floorRowsXml = state.floors.length
+        ? state.floors
+            .map(f => {
+              const areaCell = f.area !== null ? `<Data ss:Type="Number">${f.area}</Data>` : `<Data ss:Type="String">미입력</Data>`;
+              const statusDesc = state.workType === "change_use"
+                ? (f.changeTarget
+                    ? `용도변경→${f.nextUsage}${state.precisionMode ? `(${getSubUsageLabel(f.nextUsage, f.nextSubUsage)})` : ""}`
+                    : "기존 유지")
+                : (f.isBasement ? "지하층" : (f.windowless ? "무창층" : "일반층"));
+              return `<Row><Cell><Data ss:Type="String">${escapeXml(f.label)}</Data></Cell><Cell>${areaCell}</Cell><Cell><Data ss:Type="String">${escapeXml(statusDesc)}</Data></Cell></Row>`;
+            })
+            .join("")
+        : `<Row><Cell><Data ss:Type="String">층별 입력 없음</Data></Cell><Cell><Data ss:Type="String">-</Data></Cell><Cell><Data ss:Type="String">-</Data></Cell></Row>`;
+
+      const equipRowsXml = lastEvaluatedItems
+        .map(item => {
+          const scopeText = item.scope || (item.status === "check" && item.hintScope ? item.hintScope : "-");
+          return `<Row>
+            <Cell><Data ss:Type="String">${escapeXml(statusKr[item.status])}</Data></Cell>
+            <Cell><Data ss:Type="String">${escapeXml(item.name)}</Data></Cell>
+            <Cell><Data ss:Type="String">${escapeXml(scopeText)}</Data></Cell>
+            <Cell><Data ss:Type="String">${escapeXml(item.reason)}</Data></Cell>
+            <Cell><Data ss:Type="String">${escapeXml(item.extra)}</Data></Cell>
+          </Row>`;
+        })
+        .join("");
+
+      const workbookXml = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+  <Worksheet ss:Name="소방설비 검토결과">
+    <Table>
+      <Row><Cell><Data ss:Type="String">건축개요 항목</Data></Cell><Cell><Data ss:Type="String">입력값</Data></Cell></Row>
+      ${overviewXml}
+      <Row></Row>
+      <Row><Cell><Data ss:Type="String">층 구분</Data></Cell><Cell><Data ss:Type="String">바닥면적(㎡)</Data></Cell><Cell><Data ss:Type="String">층 상태·변경 용도</Data></Cell></Row>
+      ${floorRowsXml}
+      <Row></Row>
+      <Row>
+        <Cell><Data ss:Type="String">판별 구분</Data></Cell>
+        <Cell><Data ss:Type="String">소방설비명</Data></Cell>
+        <Cell><Data ss:Type="String">설치 범위</Data></Cell>
+        <Cell><Data ss:Type="String">판정 근거</Data></Cell>
+        <Cell><Data ss:Type="String">체크 포인트</Data></Cell>
+      </Row>
+      ${equipRowsXml}
+    </Table>
+  </Worksheet>
+</Workbook>`;
+
+      const blob = new Blob([workbookXml], { type: "application/vnd.ms-excel;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const today = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `소방설비_검토결과_${today}.xls`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function togglePrecisionMode(nextVal) {
+      state.precisionMode = nextVal;
+      if (!state.precisionMode) {
+        state.detailFlags = {};
+      } else {
+        if (state.usage && !state.subUsage) {
+          state.subUsage = getDefaultSubUsage(state.usage);
+        }
+        state.floors.forEach(f => {
+          if (f.nextUsage && !f.nextSubUsage) {
+            f.nextSubUsage = getDefaultSubUsage(f.nextUsage);
+          }
+        });
+      }
+      renderFloorTable();
+      renderResults();
+    }
+
+    document.getElementById("precisionToggle").addEventListener("change", e => {
+      togglePrecisionMode(e.target.checked);
+    });
+
+    document.getElementById("inlinePrecisionBtn").addEventListener("click", () => {
+      togglePrecisionMode(!state.precisionMode);
+    });
+
+    document.getElementById("selectAllChangeFloorsBtn").addEventListener("click", () => {
+      state.floors.forEach(f => {
+        f.changeTarget = true;
+        if (!f.nextUsage) {
+          f.nextUsage = state.usage || "근린생활시설";
+        }
+        if (!f.nextSubUsage) {
+          f.nextSubUsage = getDefaultSubUsage(f.nextUsage);
+        }
+      });
+      renderFloorTable();
+      renderResults();
+    });
+
+    document.getElementById("clearChangeFloorsBtn").addEventListener("click", () => {
+      state.floors.forEach(f => {
+        f.changeTarget = false;
+      });
+      renderFloorTable();
+      renderResults();
+    });
+
+    document.getElementById("toggleTableBtn").addEventListener("click", () => {
+      state.tableViewOpen = !state.tableViewOpen;
+      syncStepVisibility();
+    });
+
+    document.querySelectorAll("#tableFilterGroup .filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.tableFilter = btn.dataset.filter;
+        renderResultTable();
+        syncStepVisibility();
+      });
+    });
+
+    document.getElementById("copySummaryBtn").addEventListener("click", async () => {
+      if (!state.workType) return;
+      const text = buildSummaryText();
+      const btn = document.getElementById("copySummaryBtn");
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = "복사 완료";
+        setTimeout(() => { btn.textContent = "요약 복사"; }, 1500);
+      } catch {
+        btn.textContent = "복사 실패";
+        setTimeout(() => { btn.textContent = "요약 복사"; }, 1500);
+      }
+    });
+
+    document.getElementById("exportCsvBtn").addEventListener("click", exportToCsv);
+    document.getElementById("exportExcelBtn").addEventListener("click", exportToExcel);
+
+    document.querySelectorAll("#workTypeGroup .choice-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#workTypeGroup .choice-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.workType = btn.dataset.work;
+        if (state.stepReached < 1) state.stepReached = 1;
+        renderFloorTable();
+        renderResults();
+      });
+    });
+
+    document.querySelectorAll("#usageGroup .choice-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#usageGroup .choice-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.usage = btn.dataset.usage;
+        state.detailFlags = {};
+        state.subUsage = getDefaultSubUsage(state.usage);
+        if (state.stepReached < 2) state.stepReached = 2;
+        renderResults();
+      });
+    });
+
+    document.getElementById("totalArea").addEventListener("input", e => {
+      const raw = e.target.value.trim();
+      state.totalArea = raw === "" ? null : Math.max(0, Number(raw) || 0);
+      if (state.totalArea === null) {
+        state.aboveFloors = null;
+        state.belowFloors = null;
+        document.getElementById("aboveFloors").value = "";
+        document.getElementById("belowFloors").value = "";
+        state.floors = [];
+        renderFloorTable();
+      }
+      renderResults();
+    });
+
+    ["aboveFloors", "belowFloors"].forEach(id => {
+      document.getElementById(id).addEventListener("input", e => {
+        const raw = e.target.value.trim();
+        const parsed = raw === "" ? null : Math.max(0, Number(raw) || 0);
+        if (id === "aboveFloors") state.aboveFloors = parsed;
+        if (id === "belowFloors") state.belowFloors = parsed;
+        rebuildFloors();
+        renderFloorTable();
+        renderResults();
+      });
+    });
+
+    document.getElementById("openStep4Btn").addEventListener("click", () => {
+      state.step4Open = true;
+      syncStepVisibility();
+    });
+
+    document.getElementById("parkingArea").addEventListener("input", e => {
+      const raw = e.target.value.trim();
+      state.parkingArea = raw === "" ? null : Math.max(0, Number(raw) || 0);
+      renderResults();
+    });
+
+    document.getElementById("occupants").addEventListener("input", e => {
+      const raw = e.target.value.trim();
+      state.occupants = raw === "" ? null : Math.max(0, Number(raw) || 0);
+      renderResults();
+    });
+
+    document.getElementById("hasMultiUse").addEventListener("change", e => {
+      state.hasMultiUse = e.target.checked;
+      renderResults();
+    });
+
+    document.getElementById("partitionedExtend").addEventListener("change", e => {
+      state.partitionedExtend = e.target.checked;
+      renderResults();
+    });
+
+    document.getElementById("lowerRiskChange").addEventListener("change", e => {
+      state.lowerRiskChange = e.target.checked;
+      renderResults();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      state.stepReached = 0;
+      state.precisionMode = false;
+      state.workType = null;
+      state.usage = null;
+      state.subUsage = null;
+      state.detailFlags = {};
+      state.totalArea = null;
+      state.aboveFloors = null;
+      state.belowFloors = null;
+      state.step4Open = false;
+      state.tableViewOpen = false;
+      state.tableFilter = "all";
+      state.parkingArea = null;
+      state.occupants = null;
+      state.hasMultiUse = false;
+      state.partitionedExtend = false;
+      state.lowerRiskChange = false;
+      state.floors = [];
+      lastEvaluatedItems = [];
+
+      ["totalArea", "aboveFloors", "belowFloors", "parkingArea", "occupants"].forEach(id => {
+        document.getElementById(id).value = "";
+      });
+      ["hasMultiUse", "partitionedExtend", "lowerRiskChange"].forEach(id => {
+        document.getElementById(id).checked = false;
+      });
+
+      document.querySelectorAll(".choice-btn").forEach(b => b.classList.remove("active"));
+      renderFloorTable();
+      renderResults();
+    });
+
+    syncStepVisibility();
+  </script>
+</body>
+</html>
